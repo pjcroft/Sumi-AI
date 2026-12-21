@@ -812,52 +812,24 @@ export default function App() {
       >
         {dragOver && <div className="drop-overlay">Drop files to attach</div>}
         <header className="top">
-          <select value={settings.activeProviderId} onChange={(e) => patch({ activeProviderId: e.target.value })}>
-            {settings.providers.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          {(() => {
-            const enabled = settings.enabledModels?.[settings.activeProviderId] ?? []
-            return enabled.length ? (
-              <select className="model" value={settings.model} onChange={(e) => patch({ model: e.target.value })}>
-                {!enabled.includes(settings.model) && <option value={settings.model}>{settings.model}</option>}
-                {enabled.map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-            ) : (
-              <>
-                <input className="model" list="models" value={settings.model} placeholder="model id"
-                  onChange={(e) => patch({ model: e.target.value })} />
-                <datalist id="models">
-                  {models.map((m) => (
-                    <option key={m} value={m} />
-                  ))}
-                </datalist>
-              </>
-            )
-          })()}
-          {conv && (
-            <span className="ctx" title="Estimated context sent to the model: the compaction summary (if any) plus the messages after it">
-              context {ctxLabel} tokens
-            </span>
-          )}
-          {conv && (
-            <button
-              className="btn ctx-btn"
-              disabled={busy || compacting || unsummarized < 16}
-              title="Summarize the older messages into a compact summary to shrink the context. The full history stays saved."
-              onClick={compactNow}
-            >
-              {compacting ? 'Compacting…' : 'Compact'}
-            </button>
-          )}
           <span className="cwd" title="Working directory">
             📁 {settings.workingDir}
           </span>
+          {conv && (
+            <div className="top-right">
+              <span className="ctx" title="Estimated context sent to the model: the compaction summary (if any) plus the messages after it">
+                context {ctxLabel} tokens
+              </span>
+              <button
+                className="btn ctx-btn"
+                disabled={busy || compacting || unsummarized < 16}
+                title="Summarize the older messages into a compact summary to shrink the context. The full history stays saved."
+                onClick={compactNow}
+              >
+                {compacting ? 'Compacting…' : 'Compact'}
+              </button>
+            </div>
+          )}
         </header>
 
         <div className="chat" ref={chatRef}>
@@ -989,51 +961,85 @@ export default function App() {
                 }
               }}
             />
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              hidden
-              accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.json"
-              onChange={(e) => {
-                const fl = Array.from(e.target.files ?? [])
-                e.target.value = ''
-                void addFiles(fl, 'drop')
-              }}
-            />
-            <button className="btn attach" title="Attach images or documents" onClick={() => fileInputRef.current?.click()}>
-              📎
-            </button>
-            <button
-              className={'btn mic' + (voiceState === 'recording' ? ' rec' : '')}
-              onClick={toggleVoice}
-              disabled={voiceState === 'transcribing'}
-              title={
-                voiceState === 'recording'
-                  ? 'Stop recording'
-                  : 'Voice dictation — transcribed on this Mac with Whisper'
-              }
-            >
-              {voiceState === 'transcribing' ? (
-                <span className="spin" />
-              ) : voiceState === 'recording' ? (
-                `● ${voiceSecs}s`
-              ) : (
-                '🎤'
-              )}
-            </button>
-            {busy ? (
-              <button className="btn" onClick={() => conv && api.stop(conv.id)}>■ Stop</button>
-            ) : (
-              <button
-                className="btn primary"
-                onClick={send}
-                disabled={reading > 0}
-                title={reading > 0 ? 'Reading attached files…' : undefined}
-              >
-                Send
-              </button>
-            )}
+            <div className="composer-bar">
+              <div className="composer-pickers">
+                <select value={settings.activeProviderId} onChange={(e) => patch({ activeProviderId: e.target.value })}>
+                  {settings.providers.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                {(() => {
+                  const enabled = settings.enabledModels?.[settings.activeProviderId] ?? []
+                  return enabled.length ? (
+                    <select className="model" value={settings.model} onChange={(e) => patch({ model: e.target.value })}>
+                      {!enabled.includes(settings.model) && <option value={settings.model}>{settings.model}</option>}
+                      {enabled.map((m) => (
+                        <option key={m} value={m}>{m}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <>
+                      <input className="model" list="models" value={settings.model} placeholder="model id"
+                        onChange={(e) => patch({ model: e.target.value })} />
+                      <datalist id="models">
+                        {models.map((m) => (
+                          <option key={m} value={m} />
+                        ))}
+                      </datalist>
+                    </>
+                  )
+                })()}
+              </div>
+              <div className="composer-actions">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  hidden
+                  accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.json"
+                  onChange={(e) => {
+                    const fl = Array.from(e.target.files ?? [])
+                    e.target.value = ''
+                    void addFiles(fl, 'drop')
+                  }}
+                />
+                <button className="btn attach" title="Attach images or documents" onClick={() => fileInputRef.current?.click()}>
+                  📎
+                </button>
+                <button
+                  className={'btn mic' + (voiceState === 'recording' ? ' rec' : '')}
+                  onClick={toggleVoice}
+                  disabled={voiceState === 'transcribing'}
+                  title={
+                    voiceState === 'recording'
+                      ? 'Stop recording'
+                      : 'Voice dictation — transcribed on this Mac with Whisper'
+                  }
+                >
+                  {voiceState === 'transcribing' ? (
+                    <span className="spin" />
+                  ) : voiceState === 'recording' ? (
+                    `● ${voiceSecs}s`
+                  ) : (
+                    '🎤'
+                  )}
+                </button>
+                {busy ? (
+                  <button className="btn" onClick={() => conv && api.stop(conv.id)}>■ Stop</button>
+                ) : (
+                  <button
+                    className="btn primary"
+                    onClick={send}
+                    disabled={reading > 0}
+                    title={reading > 0 ? 'Reading attached files…' : undefined}
+                  >
+                    Send
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
           {voiceError && <div className="voice-err">{voiceError}</div>}
           {imgError && <div className="voice-err">{imgError}</div>}
