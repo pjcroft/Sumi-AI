@@ -4,7 +4,9 @@
 
 Desktop AI chat and agent harness for macOS and Linux (Electron, React, TypeScript).
 
-Bring your own model — Claude or ChatGPT on your subscription, any model on OpenRouter, or a local model (AnythingLLM, Ollama, LM Studio) — and fit it with tools, projects, memory, and per-category approvals.
+Bring your own model — Claude or ChatGPT on your subscription, any model on OpenRouter, OpenAI Codex (API key), or a local model (AnythingLLM, Ollama, LM Studio) — and fit it with tools, projects, memory, and per-category approvals.
+
+![Sumi main window](screenshots/main.png)
 
 ## Features
 
