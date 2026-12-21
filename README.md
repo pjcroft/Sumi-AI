@@ -10,7 +10,7 @@ Bring your own model — Claude or ChatGPT on your subscription, any model on Op
 
 ## Features
 
-- **Providers & subscriptions**: OpenRouter, OpenAI, Anthropic (OpenAI-compat), Ollama, LM Studio / AnythingLLM, or any OpenAI-compatible URL, plus Claude Pro/Max and ChatGPT Plus/Pro subscription sign-ins.
+- **Providers & subscriptions**: OpenRouter, OpenAI, OpenAI Codex (API key via Responses API), Anthropic (OpenAI-compat), Ollama, LM Studio / AnythingLLM, or any OpenAI-compatible URL, plus Claude Pro/Max and ChatGPT Plus/Pro subscription sign-ins and per-source usage tracking.
 - **Projects & threads**: Resizable sidebar, project folders, right-click thread rename/delete, and automatic or manual context compaction.
 - **Image & document attachments** 🖼📄: Paste or drag-and-drop files anywhere in the chat window — images go to vision-capable models, and documents (PDF, Word, Excel, PowerPoint, and text/code files) are extracted locally (PDFs up to 10 MB can also ride as the original file on OpenRouter / OpenAI). Up to 4 images and 4 documents per message.
 - **Agent tools** (with per-category approval: `read` / `write` / `exec` / `mcp`): Local files, shell, SSH (`ssh_*`, uses your keys/agent/`~/.ssh/config`, works with Tailscale hostnames), SMB (`smbclient`), Tailscale status, HTTP fetch, and `web_search` (SearXNG).

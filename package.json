@@ -1,7 +1,7 @@
 {
   "name": "harness",
   "version": "0.9.4",
-  "description": "Multi-provider AI chat + agent harness (OpenRouter, OpenAI-compatible, Ollama, MCP)",
+  "description": "Multi-provider AI chat + agent harness (OpenRouter, OpenAI, OpenAI Codex, Claude/ChatGPT subscriptions, local models, MCP)",
   "main": "out/main/index.mjs",
   "author": "you",
   "license": "MIT",
