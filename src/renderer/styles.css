@@ -88,11 +88,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .msg table{border-collapse:collapse}.msg td,.msg th{border:1px solid var(--line);padding:.25rem .6rem}
 .compact-divider{align-self:center;color:var(--muted);font-size:.74rem;border:1px dashed var(--line);border-radius:999px;padding:.24rem .8rem;background:rgba(250,248,243,.55);white-space:nowrap}
 
-/* Tool cards (kept light gray with dark text for clarity + test compat) */
-.tool{background:#e9edf2;border:1px solid rgba(30,29,26,.12);border-radius:10px;padding:.38rem .72rem;margin:.5rem 0;color:#111827}
-.tool summary{cursor:pointer;color:#334155;font-size:.86rem}
+/* Tool cards: soft moss-tinted light green with dark text */
+.tool{background:#e5ece3;border:1px solid rgba(79,104,74,.24);border-radius:10px;padding:.38rem .72rem;margin:.5rem 0;color:#1e261c}
+.tool summary{cursor:pointer;color:#32452f;font-size:.86rem}
 .tool pre{margin:.4rem 0;max-height:260px;white-space:pre-wrap}
-.tool pre{background:#f7f9fb;color:#111827}
+.tool pre{background:#f2f6f0;color:#1e261c}
 .tool .out{border-color:rgba(79,104,74,.3)}
 .approve{display:flex;gap:.55rem;align-items:center;padding:.4rem 0;color:#8a4f25;font-size:.88rem}
 .err{background:rgba(185,28,28,.08);border:1px solid rgba(185,28,28,.28);color:#991b1b;padding:.6rem .9rem;border-radius:10px;white-space:pre-wrap}
