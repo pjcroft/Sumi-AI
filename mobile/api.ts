@@ -12,7 +12,7 @@ import { listHttpModels, repairOrphans, streamCompletion, type ToolSpec } from '
 import { capDocText } from '@shared/files'
 
 const MOBILE_PROMPT =
-  "You are Koshirae AI, a capable assistant running on the user's Android phone. You can fetch web pages, search the web (when the user has configured SearXNG), and use any MCP tools the user connected. You cannot access files, shell, SSH or SMB on this device — if asked, say so and suggest the desktop app. Be concise: replies are read on a small screen.\n\n" +
+  "You are Sumi, a capable assistant running on the user's Android phone. You can fetch web pages, search the web (when the user has configured SearXNG), and use any MCP tools the user connected. You cannot access files, shell, SSH or SMB on this device — if asked, say so and suggest the desktop app. Be concise: replies are read on a small screen.\n\n" +
   'Attachments are handled by the app, not by you: when the user attaches a file (PDF, Word, Excel, text) its text is extracted and given to you inline where possible. Images arrive as image parts: if you are a vision-capable model, use them; if you are a text-only model, say exactly that and suggest switching to a vision model.'
 
 const defaultSettings = (): Settings => ({
@@ -157,7 +157,7 @@ async function doStartMcp(): Promise<McpStatus[]> {
         if (!s.url) return { name: s.name, ok: false, tools: 0, error: 'Phone supports HTTP MCP servers only (set "url").' }
         let client: Client | undefined
         try {
-          client = new Client({ name: 'koshirae-mobile', version: '0.1.0' })
+          client = new Client({ name: 'sumi-mobile', version: '0.1.0' })
           let timer: ReturnType<typeof setTimeout>
           await Promise.race([
             client.connect(new StreamableHTTPClientTransport(new URL(s.url))),

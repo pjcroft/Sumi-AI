@@ -14,7 +14,7 @@ export const providerHeaders = (p: Provider): Record<string, string> => {
   if (p.apiKey) h.Authorization = `Bearer ${p.apiKey}`
   if (p.baseUrl.includes('openrouter.ai')) {
     h['HTTP-Referer'] = 'https://pjcroft.ddnsfree.com'
-    h['X-Title'] = 'Koshirae AI'
+    h['X-Title'] = 'Sumi'
   }
   return h
 }

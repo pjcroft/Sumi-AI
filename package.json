@@ -18,7 +18,7 @@
   },
   "build": {
     "appId": "dev.local.harness",
-    "productName": "Koshirae AI",
+    "productName": "Sumi",
     "files": [
       "out/**/*"
     ],
@@ -28,7 +28,7 @@
       ],
       "category": "public.app-category.developer-tools",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Koshirae AI uses the microphone for voice dictation."
+        "NSMicrophoneUsageDescription": "Sumi uses the microphone for voice dictation."
       }
     },
     "linux": {

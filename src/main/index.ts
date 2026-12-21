@@ -42,8 +42,8 @@ function createWindow() {
     height: 840,
     minWidth: 760,
     minHeight: 520,
-    backgroundColor: '#0b1220',
-    title: 'Koshirae AI',
+    backgroundColor: '#e6e1d6',
+    title: 'Sumi',
     icon: join(mainDir, '../../resources/logo.png'),
     webPreferences: { preload: join(mainDir, '../preload/index.js'), sandbox: false }
   })
@@ -66,7 +66,7 @@ function createWindow() {
 const provider = (id: string) => settings.providers.find((p) => p.id === id) ?? settings.providers[0]
 
 app.whenReady().then(async () => {
-  app.setName('Koshirae AI')
+  app.setName('Sumi')
   installAppMenu()
   await fixPath()
   settings = await store.loadSettings()
