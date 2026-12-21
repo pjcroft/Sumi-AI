@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import type { ClipboardEvent as ReactClipboardEvent, DragEvent as ReactDragEvent } from 'react'
+import type { ClipboardEvent as ReactClipboardEvent, CSSProperties, DragEvent as ReactDragEvent } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import logo from './logo.png'
@@ -157,6 +157,27 @@ export default function App() {
   const endRef = useRef<HTMLDivElement>(null)
   const chatRef = useRef<HTMLDivElement>(null)
   convRef.current = conv
+
+  const [sideWidth, setSideWidth] = useState<number>(() => {
+    const n = Number(localStorage.getItem('sumi.sideWidth'))
+    return Number.isFinite(n) && n >= 200 && n <= 480 ? n : 256
+  })
+  const startResize = (e: React.MouseEvent) => {
+    e.preventDefault()
+    const startX = e.clientX
+    const startW = sideWidth
+    const onMove = (ev: MouseEvent) => {
+      const next = Math.min(480, Math.max(200, startW + ev.clientX - startX))
+      setSideWidth(next)
+      localStorage.setItem('sumi.sideWidth', String(next))
+    }
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+  }
 
   const refreshList = () => api.listConvs().then(setConvs)
   const loadUsage = () =>
@@ -716,7 +737,7 @@ export default function App() {
       : ''
 
   return (
-    <div className="app">
+    <div className="app" style={{ '--side-w': `${sideWidth}px` } as CSSProperties}>
       <aside className="side">
         <div className="badge">
           <img src={logo} alt="Sumi" />
@@ -764,7 +785,7 @@ export default function App() {
                 ? settings.projects?.find((p) => p.id === c.projectId)?.name
                 : undefined
             return (
-              <div key={c.id} className={'conv' + (conv?.id === c.id ? ' active' : '')} onClick={() => open(c.id)}>
+              <div key={c.id} className={'conv' + (conv?.id === c.id ? ' active' : '')} title={c.title} onClick={() => open(c.id)}>
                 <span>{c.title}</span>
                 {tag && <span className="ptag">{tag}</span>}
                 <button
@@ -793,6 +814,15 @@ export default function App() {
         <button className="btn" onClick={() => setShowSettings(true)}>
           ⚙ Settings
         </button>
+        <div
+          className="side-resizer"
+          title="Drag to resize sidebar (double-click to reset)"
+          onMouseDown={startResize}
+          onDoubleClick={() => {
+            setSideWidth(256)
+            localStorage.setItem('sumi.sideWidth', '256')
+          }}
+        />
       </aside>
 
       <main
