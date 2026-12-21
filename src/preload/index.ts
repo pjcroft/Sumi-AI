@@ -10,6 +10,7 @@ const api: Api = {
   getConv: (id) => inv('convs:get', id),
   newConv: (projectId) => inv('convs:new', projectId),
   deleteConv: (id) => inv('convs:delete', id),
+  renameConv: (id, title) => inv('convs:rename', id, title),
   projectsPickDir: () => inv('projects:pick-dir'),
   projectsAdd: (name, path) => inv('projects:add', name, path),
   projectsRemove: (id) => inv('projects:remove', id),

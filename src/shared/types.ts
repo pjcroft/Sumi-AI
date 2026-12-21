@@ -196,6 +196,7 @@ export interface Api {
   getConv(id: string): Promise<Conversation | null>
   newConv(projectId?: string): Promise<Conversation>
   deleteConv(id: string): Promise<void>
+  renameConv(id: string, title: string): Promise<void>
   projectsPickDir(): Promise<string | null>
   projectsAdd(name: string, path: string): Promise<Project>
   projectsRemove(id: string): Promise<void>

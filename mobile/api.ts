@@ -291,6 +291,14 @@ const api: Api = {
     await tx('convs', 'readwrite', (s) => s.delete(id))
     await tx('meta', 'readwrite', (s) => s.delete(id))
   },
+  renameConv: async (id, title) => {
+    const next = title.trim().slice(0, 120)
+    if (!next) return
+    const c = await loadConv(id)
+    if (!c) return
+    c.title = next
+    await saveConv(c)
+  },
   projectsPickDir: async () => null,
   projectsAdd: async (name, path) => ({ id: crypto.randomUUID(), name, path }),
   projectsRemove: noop,

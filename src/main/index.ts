@@ -111,6 +111,14 @@ app.whenReady().then(async () => {
     stopConv(id)
     await store.deleteConv(id)
   })
+  ipcMain.handle('convs:rename', async (_e, id: string, title: string) => {
+    const next = typeof title === 'string' ? title.trim().slice(0, 120) : ''
+    if (!next) return
+    const c = await store.loadConv(id)
+    if (!c) return
+    c.title = next
+    await store.saveConv(c)
+  })
   ipcMain.handle('models:list', (_e, id: string) => listModels(provider(id), settings))
   ipcMain.handle(
     'chat:send',

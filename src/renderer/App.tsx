@@ -150,6 +150,17 @@ export default function App() {
     const n = Number(localStorage.getItem('sumi.sideWidth'))
     return Number.isFinite(n) && n >= 200 && n <= 480 ? n : 256
   })
+  const [ctxMenu, setCtxMenu] = useState<{ id: string; title: string; x: number; y: number } | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editTitle, setEditTitle] = useState('')
+  const commitRename = async (id: string) => {
+    const next = editTitle.trim()
+    setEditingId(null)
+    if (!next) return
+    await api.renameConv(id, next)
+    setConvs((list) => list.map((c) => (c.id === id ? { ...c, title: next } : c)))
+    setConv((c) => (c && c.id === id ? { ...c, title: next } : c))
+  }
   const startResize = (e: React.MouseEvent) => {
     e.preventDefault()
     const startX = e.clientX
@@ -220,6 +231,20 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (!ctxMenu) return
+    const close = () => setCtxMenu(null)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCtxMenu(null)
+    }
+    window.addEventListener('click', close)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('click', close)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [ctxMenu])
+
+  useEffect(() => {
     // Follow new steps only when the reader is already near the bottom —
     // never yank them down mid-read, and never snap on every streamed token
     // (that constant re-scroll was the visible jitter while answers grew).
@@ -238,7 +263,21 @@ export default function App() {
     }
     setBusySince((t) => t ?? Date.now())
     const iv = setInterval(() => setBusyTick((x) => x + 1), 1000)
-    return () => clearInterval(iv)
+    useEffect(() => {
+    if (!ctxMenu) return
+    const close = () => setCtxMenu(null)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCtxMenu(null)
+    }
+    window.addEventListener('click', close)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('click', close)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [ctxMenu])
+
+  return () => clearInterval(iv)
   }, [curBusy])
 
   // A file dropped anywhere outside the chat pane must never navigate
@@ -251,7 +290,21 @@ export default function App() {
     }
     window.addEventListener('dragover', guard)
     window.addEventListener('drop', guard)
+    useEffect(() => {
+    if (!ctxMenu) return
+    const close = () => setCtxMenu(null)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCtxMenu(null)
+    }
+    window.addEventListener('click', close)
+    window.addEventListener('keydown', onKey)
     return () => {
+      window.removeEventListener('click', close)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [ctxMenu])
+
+  return () => {
       window.removeEventListener('dragover', guard)
       window.removeEventListener('drop', guard)
     }
@@ -665,6 +718,20 @@ export default function App() {
           .join(' · ')}`
       : ''
 
+  useEffect(() => {
+    if (!ctxMenu) return
+    const close = () => setCtxMenu(null)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCtxMenu(null)
+    }
+    window.addEventListener('click', close)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('click', close)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [ctxMenu])
+
   return (
     <div className="app" style={{ '--side-w': `${sideWidth}px` } as CSSProperties}>
       <aside className="side">
@@ -713,20 +780,64 @@ export default function App() {
               selProject === null && c.projectId
                 ? settings.projects?.find((p) => p.id === c.projectId)?.name
                 : undefined
-            return (
-              <div key={c.id} className={'conv' + (conv?.id === c.id ? ' active' : '')} title={c.title} onClick={() => open(c.id)}>
-                <span>{c.title}</span>
-                {tag && <span className="ptag">{tag}</span>}
-                <button
-                  className="x"
-                  title="Delete"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    del(c.id)
-                  }}
-                >
-                  ×
-                </button>
+            useEffect(() => {
+    if (!ctxMenu) return
+    const close = () => setCtxMenu(null)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCtxMenu(null)
+    }
+    window.addEventListener('click', close)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('click', close)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [ctxMenu])
+
+  return (
+              <div
+                key={c.id}
+                className={'conv' + (conv?.id === c.id ? ' active' : '')}
+                title={c.title}
+                onClick={() => editingId !== c.id && open(c.id)}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  setCtxMenu({ id: c.id, title: c.title, x: e.clientX, y: e.clientY })
+                }}
+              >
+                {editingId === c.id ? (
+                  <input
+                    className="conv-edit"
+                    autoFocus
+                    value={editTitle}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    onBlur={() => void commitRename(c.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        void commitRename(c.id)
+                      } else if (e.key === 'Escape') {
+                        setEditingId(null)
+                      }
+                    }}
+                  />
+                ) : (
+                  <span>{c.title}</span>
+                )}
+                {tag && editingId !== c.id && <span className="ptag">{tag}</span>}
+                {editingId !== c.id && (
+                  <button
+                    className="x"
+                    title="Delete"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      del(c.id)
+                    }}
+                  >
+                    ×
+                  </button>
+                )}
               </div>
             )
           })}
@@ -841,7 +952,21 @@ export default function App() {
                   {m.tool_calls?.map((tc) => {
                     const r = results.get(tc.id)
                     const pend = myApprovals.find((a) => a.toolCallId === tc.id)
-                    return (
+                    useEffect(() => {
+    if (!ctxMenu) return
+    const close = () => setCtxMenu(null)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCtxMenu(null)
+    }
+    window.addEventListener('click', close)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('click', close)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [ctxMenu])
+
+  return (
                       <details key={tc.id} className="tool" open={!!pend}>
                         <summary>
                           <b>{tc.function.name}</b> {r ? '✓' : pend ? '⏸ waiting' : '…'}
@@ -983,6 +1108,34 @@ export default function App() {
           {imgError && <div className="voice-err">{imgError}</div>}
         </footer>
       </main>
+
+      {ctxMenu && (
+        <div
+          className="ctx-menu"
+          style={{ left: ctxMenu.x, top: ctxMenu.y }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            onClick={() => {
+              setEditingId(ctxMenu.id)
+              setEditTitle(ctxMenu.title)
+              setCtxMenu(null)
+            }}
+          >
+            Rename
+          </button>
+          <button
+            className="danger"
+            onClick={() => {
+              const id = ctxMenu.id
+              setCtxMenu(null)
+              del(id)
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      )}
 
       {showSettings && (
         <SettingsModal
