@@ -263,21 +263,7 @@ export default function App() {
     }
     setBusySince((t) => t ?? Date.now())
     const iv = setInterval(() => setBusyTick((x) => x + 1), 1000)
-    useEffect(() => {
-    if (!ctxMenu) return
-    const close = () => setCtxMenu(null)
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCtxMenu(null)
-    }
-    window.addEventListener('click', close)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('click', close)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [ctxMenu])
-
-  return () => clearInterval(iv)
+    return () => clearInterval(iv)
   }, [curBusy])
 
   // A file dropped anywhere outside the chat pane must never navigate
@@ -290,21 +276,7 @@ export default function App() {
     }
     window.addEventListener('dragover', guard)
     window.addEventListener('drop', guard)
-    useEffect(() => {
-    if (!ctxMenu) return
-    const close = () => setCtxMenu(null)
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCtxMenu(null)
-    }
-    window.addEventListener('click', close)
-    window.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener('click', close)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [ctxMenu])
-
-  return () => {
       window.removeEventListener('dragover', guard)
       window.removeEventListener('drop', guard)
     }
@@ -718,20 +690,6 @@ export default function App() {
           .join(' · ')}`
       : ''
 
-  useEffect(() => {
-    if (!ctxMenu) return
-    const close = () => setCtxMenu(null)
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCtxMenu(null)
-    }
-    window.addEventListener('click', close)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('click', close)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [ctxMenu])
-
   return (
     <div className="app" style={{ '--side-w': `${sideWidth}px` } as CSSProperties}>
       <aside className="side">
@@ -780,21 +738,7 @@ export default function App() {
               selProject === null && c.projectId
                 ? settings.projects?.find((p) => p.id === c.projectId)?.name
                 : undefined
-            useEffect(() => {
-    if (!ctxMenu) return
-    const close = () => setCtxMenu(null)
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCtxMenu(null)
-    }
-    window.addEventListener('click', close)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('click', close)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [ctxMenu])
-
-  return (
+            return (
               <div
                 key={c.id}
                 className={'conv' + (conv?.id === c.id ? ' active' : '')}
@@ -952,21 +896,7 @@ export default function App() {
                   {m.tool_calls?.map((tc) => {
                     const r = results.get(tc.id)
                     const pend = myApprovals.find((a) => a.toolCallId === tc.id)
-                    useEffect(() => {
-    if (!ctxMenu) return
-    const close = () => setCtxMenu(null)
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCtxMenu(null)
-    }
-    window.addEventListener('click', close)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('click', close)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [ctxMenu])
-
-  return (
+                    return (
                       <details key={tc.id} className="tool" open={!!pend}>
                         <summary>
                           <b>{tc.function.name}</b> {r ? '✓' : pend ? '⏸ waiting' : '…'}
