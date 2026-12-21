@@ -19,7 +19,7 @@ check('pill elapsed clock ticks while busy', app.includes('setBusyTick') && app.
 check('pill styles ship with a pulsing dot', css.includes('.workpill{') && css.includes('@keyframes wpulse'))
 check('busy timer effect runs before the settings early-return (hook order)', app.indexOf('setInterval(() => setBusyTick') > -1 && app.indexOf('setInterval(() => setBusyTick') < app.indexOf('if (!settings) return null'))
 check('streaming renders as plain text, not markdown', app.includes('<div className="streamtext">{streaming}</div>') && css.includes('.streamtext{white-space:pre-wrap'))
-check('auto-scroll no longer fires per streamed token', !app.includes('[conv?.messages.length, streaming, approvals.length]') && app.includes('chatRef'))
+check('auto-scroll follows streaming when pinned to bottom without yanking', app.includes('stickToBottomRef') && app.includes('requestAnimationFrame') && app.includes('chatRef'))
 check('tool cards are light moss-green with dark text', css.includes('.tool{background:#e5ece3') && css.includes('.tool pre{background:#f2f6f0;color:#1e261c}'))
 
 console.log(`\nuifix harness: ${pass} passed, ${fail} failed`)

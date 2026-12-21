@@ -144,6 +144,7 @@ export default function App() {
   const convRef = useRef<Conversation | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const chatRef = useRef<HTMLDivElement>(null)
+  const stickToBottomRef = useRef(true)
   convRef.current = conv
 
   const [sideWidth, setSideWidth] = useState<number>(() => {
@@ -245,13 +246,18 @@ export default function App() {
   }, [ctxMenu])
 
   useEffect(() => {
-    // Follow new steps only when the reader is already near the bottom —
-    // never yank them down mid-read, and never snap on every streamed token
-    // (that constant re-scroll was the visible jitter while answers grew).
+    stickToBottomRef.current = true
+  }, [conv?.id])
+
+  useEffect(() => {
+    if (!stickToBottomRef.current) return
     const el = chatRef.current
-    if (el && el.scrollHeight - el.scrollTop - el.clientHeight > 160) return
-    endRef.current?.scrollIntoView({ block: 'end' })
-  }, [conv?.messages.length, approvals.length])
+    if (!el) return
+    const id = requestAnimationFrame(() => {
+      el.scrollTop = el.scrollHeight
+    })
+    return () => cancelAnimationFrame(id)
+  }, [conv?.id, conv?.messages.length, streaming, approvals.length])
 
   // Elapsed clock for the floating working pill. Must live with the other
   // effects, above the settings early-return, or React's hook order breaks.
@@ -577,6 +583,7 @@ export default function App() {
       ]
     }
     setConv(withUser)
+    stickToBottomRef.current = true
     setInput('')
     setPending([])
     setPendingDocs([])
@@ -846,7 +853,14 @@ export default function App() {
           )}
         </header>
 
-        <div className="chat" ref={chatRef}>
+        <div
+          className="chat"
+          ref={chatRef}
+          onScroll={() => {
+            const el = chatRef.current
+            if (el) stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140
+          }}
+        >
           {msgs.length === 0 && !busy && (
             <div className="hero">
               <span className="kicker">SUMI</span>
