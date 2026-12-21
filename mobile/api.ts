@@ -27,9 +27,6 @@ const defaultSettings = (): Settings => ({
   mcpServers: [],
   smb: [],
   searxngUrl: '',
-  voiceCleanup: false,
-  voiceCleanupProvider: '',
-  voiceCleanupModel: '',
   subscriptions: {}
 })
 
@@ -331,7 +328,6 @@ const api: Api = {
   subsSubmitCode: async () => false,
   subsLogout: async () => ({ anthropic: { signedIn: false, expires: 0 }, codex: { signedIn: false, expires: 0 } }),
   usageGet: async () => ({}),
-  voiceTranscribe: async () => ({ ok: false, error: 'Voice dictation is not available on the phone build.' }),
   imagesNormalize: async () => ({ ok: false, error: 'Unsupported image format.' }),
   extractFile: async (name, kind, dataBase64) => {
     try {
@@ -356,9 +352,6 @@ const api: Api = {
       return { ok: false, error: e?.message ?? String(e) }
     }
   },
-  voiceStatus: async () => ({ engineFound: false, modelPresent: false }),
-  voiceDownloadModel: async () => ({ ok: false, error: 'Not available on the phone build.' }),
-  onVoiceModelProgress: () => () => {},
   pickDir: async () => null,
   onEvent: (cb) => {
     listeners.add(cb)

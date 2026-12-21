@@ -13,7 +13,6 @@ import { compactConversation, deleted, isRunning, listModels, respondApproval, r
 import { getMcpStatus, startMcp, stopMcp } from './mcp'
 import { logout as subsLogout, startLogin, subStatus, submitCode } from './subs'
 import { getUsage } from './usage'
-import { downloadModel as voiceDownloadModel, transcribeAndClean, voiceStatus } from './voice'
 import { normalizeImage } from './images'
 import { extractFilePayload } from './extract'
 
@@ -72,12 +71,9 @@ app.whenReady().then(async () => {
   settings = await store.loadSettings()
   startMcp(settings.mcpServers)
 
-  // The only web permission the app needs is the microphone, for voice
-  // dictation, and only from our own window's renderer. Everything else is
-  // denied. (macOS additionally gates this behind the
-  // NSMicrophoneUsageDescription prompt in the app bundle.)
-  session.defaultSession.setPermissionRequestHandler((wc, permission, callback) => {
-    callback(permission === 'media' && !!win && wc === win.webContents)
+  // Deny web permissions from the renderer.
+  session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => {
+    callback(false)
   })
   session.defaultSession.setPermissionCheckHandler((wc, permission) => {
     if (permission !== 'media') return true
@@ -199,7 +195,6 @@ app.whenReady().then(async () => {
     return subStatus(settings)
   })
   ipcMain.handle('usage:get', () => getUsage(settings))
-  ipcMain.handle('voice:transcribe', (_e, bytes: Uint8Array) => transcribeAndClean(settings, bytes))
   ipcMain.handle('images:normalize', (_e, bytes: Uint8Array) => {
     // normalizeImage already returns failures instead of throwing; this
     // wrapper is a second belt so a decode surprise can never crash IPC.
@@ -218,10 +213,6 @@ app.whenReady().then(async () => {
       return { ok: false, error: `File extraction failed: ${e?.message ?? e}` }
     }
   })
-  ipcMain.handle('voice:status', () => voiceStatus())
-  ipcMain.handle('voice:download-model', () =>
-    win ? voiceDownloadModel(win) : { ok: false, error: 'No window available for progress reporting' }
-  )
   ipcMain.handle('projects:pick-dir', async () => {
     const r = await dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] })
     return r.canceled ? null : r.filePaths[0]

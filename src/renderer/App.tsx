@@ -3,7 +3,6 @@ import type { ClipboardEvent as ReactClipboardEvent, CSSProperties, DragEvent as
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import logo from './logo.png'
-import { blobToWav16k } from './voice'
 import type {
   ChatEvent,
   ChatMessage,
@@ -131,12 +130,6 @@ export default function App() {
   const [mcp, setMcp] = useState<McpStatus[]>([])
   const [usage, setUsage] = useState<UsageReport | null>(null)
   const [compacting, setCompacting] = useState(false)
-  // Voice dictation: idle → recording → transcribing → idle (or an error
-  // line under the composer). Everything happens on-device in the main
-  // process; here we only record and insert the resulting text.
-  const [voiceState, setVoiceState] = useState<'idle' | 'recording' | 'transcribing'>('idle')
-  const [voiceSecs, setVoiceSecs] = useState(0)
-  const [voiceError, setVoiceError] = useState('')
   // Images pasted or dropped into the composer, waiting to ride along with
   // the next send.
   const [pending, setPending] = useState<ImageAttachment[]>([])
@@ -148,11 +141,6 @@ export default function App() {
   const [dragOver, setDragOver] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const mediaRef = useRef<MediaRecorder | null>(null)
-  const streamRef = useRef<MediaStream | null>(null)
-  const chunksRef = useRef<Blob[]>([])
-  const voiceStartRef = useRef(0)
-  const voiceTimerRef = useRef<number | undefined>(undefined)
   const convRef = useRef<Conversation | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const chatRef = useRef<HTMLDivElement>(null)
@@ -252,15 +240,6 @@ export default function App() {
     const iv = setInterval(() => setBusyTick((x) => x + 1), 1000)
     return () => clearInterval(iv)
   }, [curBusy])
-
-  // Release the microphone if the component ever unmounts mid-recording.
-  useEffect(
-    () => () => {
-      if (voiceTimerRef.current) window.clearInterval(voiceTimerRef.current)
-      streamRef.current?.getTracks().forEach((t) => t.stop())
-    },
-    []
-  )
 
   // A file dropped anywhere outside the chat pane must never navigate
   // the window (Electron's default is to open the dropped file). Only
@@ -619,56 +598,6 @@ export default function App() {
     })
   }
 
-  const finishVoice = async (blob: Blob) => {
-    setVoiceState('transcribing')
-    try {
-      const wav = await blobToWav16k(blob)
-      const r = await api.voiceTranscribe(wav)
-      if (r.ok && r.text) insertAtCursor(r.text)
-      else setVoiceError(r.error ?? 'Transcription failed.')
-    } catch (e: any) {
-      setVoiceError(`Transcription failed: ${e?.message ?? e}`)
-    } finally {
-      setVoiceState('idle')
-    }
-  }
-
-  const startVoice = async () => {
-    setVoiceError('')
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      streamRef.current = stream
-      chunksRef.current = []
-      const rec = new MediaRecorder(stream)
-      rec.ondataavailable = (e) => {
-        if (e.data.size) chunksRef.current.push(e.data)
-      }
-      rec.onstop = () => {
-        streamRef.current?.getTracks().forEach((t) => t.stop())
-        streamRef.current = null
-        void finishVoice(new Blob(chunksRef.current, { type: rec.mimeType }))
-      }
-      mediaRef.current = rec
-      rec.start()
-      voiceStartRef.current = Date.now()
-      setVoiceSecs(0)
-      setVoiceState('recording')
-      voiceTimerRef.current = window.setInterval(
-        () => setVoiceSecs(Math.floor((Date.now() - voiceStartRef.current) / 1000)),
-        250
-      )
-    } catch (e: any) {
-      setVoiceError(`Microphone unavailable: ${e?.message ?? e}`)
-    }
-  }
-
-  const toggleVoice = () => {
-    if (voiceState === 'recording') {
-      if (voiceTimerRef.current) window.clearInterval(voiceTimerRef.current)
-      mediaRef.current?.stop() // onstop hands the recording to finishVoice
-    } else if (voiceState === 'idle') void startVoice()
-  }
-
   const busy = !!conv && busyIds.has(conv.id)
   const myApprovals = approvals.filter((a) => a.convId === conv?.id)
   const msgs = conv?.messages ?? []
@@ -880,7 +809,6 @@ export default function App() {
                 <span>Memory</span>
                 <span>Tool approvals</span>
                 <span>MCP</span>
-                <span>🎤 Voice dictation</span>
               </div>
             </div>
           )}
@@ -1037,24 +965,6 @@ export default function App() {
                 <button className="btn attach" title="Attach images or documents" onClick={() => fileInputRef.current?.click()}>
                   📎
                 </button>
-                <button
-                  className={'btn mic' + (voiceState === 'recording' ? ' rec' : '')}
-                  onClick={toggleVoice}
-                  disabled={voiceState === 'transcribing'}
-                  title={
-                    voiceState === 'recording'
-                      ? 'Stop recording'
-                      : 'Voice dictation — transcribed on this Mac with Whisper'
-                  }
-                >
-                  {voiceState === 'transcribing' ? (
-                    <span className="spin" />
-                  ) : voiceState === 'recording' ? (
-                    `● ${voiceSecs}s`
-                  ) : (
-                    '🎤'
-                  )}
-                </button>
                 {busy ? (
                   <button className="btn" onClick={() => conv && api.stop(conv.id)}>■ Stop</button>
                 ) : (
@@ -1070,7 +980,6 @@ export default function App() {
               </div>
             </div>
           </div>
-          {voiceError && <div className="voice-err">{voiceError}</div>}
           {imgError && <div className="voice-err">{imgError}</div>}
         </footer>
       </main>

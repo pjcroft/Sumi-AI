@@ -115,13 +115,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .msg-imgs{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem}
 .msg-imgs img{display:block;max-width:280px;max-height:210px;border-radius:10px;border:1px solid var(--line)}
 
-.mic.rec{color:#b91c1c;border-color:rgba(185,28,28,.45);animation:pulse-red 1.2s ease-out infinite}
-@keyframes pulse-red{0%{box-shadow:0 0 0 0 rgba(185,28,28,.35)}70%{box-shadow:0 0 0 9px rgba(185,28,28,0)}100%{box-shadow:0 0 0 0 rgba(185,28,28,0)}}
-.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--muted);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
-@keyframes spin{to{transform:rotate(360deg)}}
 .voice-err{padding:0 .9rem .7rem;color:#991b1b;font-size:.82rem;white-space:pre-wrap}
-.dl-progress{height:8px;background:rgba(30,29,26,.08);border:1px solid var(--line);border-radius:99px;overflow:hidden;flex:1;min-width:120px}
-.dl-progress i{display:block;height:100%;background:var(--accent)}
 
 /* ===== Settings modal (frosted warm stone) ===== */
 .modal-back{position:fixed;inset:0;background:rgba(24,22,18,.42);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:10}
