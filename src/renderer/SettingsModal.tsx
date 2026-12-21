@@ -4,6 +4,7 @@ import type { McpServerConfig, McpStatus, Policy, Provider, Settings, SmbCredent
 const PRESETS: Omit<Provider, 'id'>[] = [
   { name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', apiKey: '' },
   { name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', apiKey: '' },
+  { name: 'OpenAI Codex (API key)', baseUrl: 'https://api.openai.com/v1', apiKey: '', kind: 'openai-responses' },
   { name: 'Anthropic (OpenAI-compat)', baseUrl: 'https://api.anthropic.com/v1', apiKey: '' },
   { name: 'Ollama', baseUrl: 'http://localhost:11434/v1', apiKey: '' },
   { name: 'LM Studio', baseUrl: 'http://localhost:1234/v1', apiKey: '' }

@@ -47,6 +47,16 @@ export async function listModels(p: Provider, settings?: Settings): Promise<stri
     }
     return getModels('openai-codex').map((m) => m.id).sort()
   }
+  if (p.kind === 'openai-responses') {
+    const catalog = getModels('openai').filter((m) => m.api === 'openai-responses').map((m) => m.id)
+    if (p.apiKey) {
+      try {
+        const live = await listHttpModels(p)
+        return [...new Set([...catalog, ...live])].sort()
+      } catch {}
+    }
+    return catalog.sort()
+  }
   return listHttpModels(p)
 }
 
@@ -102,6 +112,9 @@ function toPiMessages(messages: ChatMessage[], model: PiModel<any>): PiMessage[]
   return out
 }
 
+const usesPiAi = (p: Provider) =>
+  p.kind === 'claude-sub' || p.kind === 'chatgpt-sub' || p.kind === 'openai-responses'
+
 async function streamSubCompletion(
   settings: Settings,
   p: Provider,
@@ -112,18 +125,27 @@ async function streamSubCompletion(
   onDelta: (t: string) => void,
   maxTokens?: number
 ): Promise<ChatMessage> {
-  const which = p.kind === 'claude-sub' ? 'anthropic' : 'codex'
-  const apiKey = await getValidApiKey(settings, which)
-  if (!apiKey)
-    throw new Error(
-      `Not signed in — open Settings → Subscription accounts and sign in with ${which === 'anthropic' ? 'Claude' : 'ChatGPT'} first.`
-    )
+  let apiKey: string | null = null
+  if (p.kind === 'openai-responses') {
+    apiKey = p.apiKey.trim() || null
+    if (!apiKey)
+      throw new Error('Missing API key — open Settings → Providers and paste your OpenAI API key.')
+  } else {
+    const which = p.kind === 'claude-sub' ? 'anthropic' : 'codex'
+    apiKey = await getValidApiKey(settings, which)
+    if (!apiKey)
+      throw new Error(
+        `Not signed in — open Settings → Subscription accounts and sign in with ${which === 'anthropic' ? 'Claude' : 'ChatGPT'} first.`
+      )
+  }
   const resolved = resolvePiModel(p, modelId)
   if (!resolved) throw new Error(`Unknown model for ${p.name}: ${modelId}`)
   // Not in pi-ai's static catalog (e.g. a live-listed model newer than the
   // bundled catalog): clone the largest-context catalog model as a template
   // so the request goes out with the requested id over the same api/baseUrl.
-  const model: PiModel<any> = resolved.id === modelId ? resolved : { ...resolved, id: modelId, name: modelId }
+  const baseOverride = p.kind === 'openai-responses' && p.baseUrl ? { baseUrl: baseUrl(p) } : {}
+  const model: PiModel<any> =
+    resolved.id === modelId ? { ...resolved, ...baseOverride } : { ...resolved, ...baseOverride, id: modelId, name: modelId }
   const sys = messages.find((m) => m.role === 'system')
   const ctx: PiContext = {
     systemPrompt: typeof sys?.content === 'string' ? sys.content : undefined,
@@ -150,7 +172,13 @@ async function streamSubCompletion(
 // present, otherwise the largest-context catalog model as a stand-in template
 // (used both to send live-listed models and to size the compaction threshold).
 function resolvePiModel(p: Provider, modelId: string): PiModel<any> | undefined {
-  const all = (p.kind === 'claude-sub' ? getModels('anthropic') : getModels('openai-codex')) as PiModel<any>[]
+  const all = (
+    p.kind === 'claude-sub'
+      ? getModels('anthropic')
+      : p.kind === 'openai-responses'
+        ? getModels('openai').filter((m) => m.api === 'openai-responses')
+        : getModels('openai-codex')
+  ) as PiModel<any>[]
   return (
     all.find((m) => m.id === modelId) ??
     all.reduce<PiModel<any> | undefined>((best, m) => (best && best.contextWindow >= m.contextWindow ? best : m), undefined) ??
@@ -316,7 +344,7 @@ export async function oneShotCompletion(
   ]
   try {
     const out =
-      provider.kind === 'claude-sub' || provider.kind === 'chatgpt-sub'
+      usesPiAi(provider)
         ? await streamSubCompletion(settings, provider, modelId, input, [], ac.signal, () => {}, opts.maxTokens)
         : await streamCompletion(provider, modelId, input, [], ac.signal, () => {}, opts.maxTokens)
     if (ac.signal.aborted) throw new Error('One-shot completion timed out')
@@ -393,8 +421,7 @@ export async function runAgent(
 
     for (let iter = 0; iter < 25 && !ac.signal.aborted; iter++) {
       const tools = [...builtinTools, ...mcpTools()]
-      const isSub = provider.kind === 'claude-sub' || provider.kind === 'chatgpt-sub'
-      const msg = isSub
+      const msg = usesPiAi(provider)
         ? await streamSubCompletion(
             eff,
             provider,

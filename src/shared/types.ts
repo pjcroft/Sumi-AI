@@ -5,7 +5,7 @@ export interface Provider {
   name: string
   baseUrl: string // OpenAI-compatible, e.g. https://openrouter.ai/api/v1
   apiKey: string
-  kind?: 'api' | 'claude-sub' | 'chatgpt-sub'
+  kind?: 'api' | 'claude-sub' | 'chatgpt-sub' | 'openai-responses'
 }
 
 export interface SubCreds {
