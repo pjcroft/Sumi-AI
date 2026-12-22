@@ -33,14 +33,14 @@ function bytesToBase64(buf: ArrayBuffer): string {
   return btoa(s)
 }
 
-const DOC_EMOJI: Record<DocKind, string> = { pdf: '📄', docx: '📝', xlsx: '📊', pptx: '📽', text: '📄' }
+const DOC_LABEL: Record<DocKind, string> = { pdf: 'PDF', docx: 'DOC', xlsx: 'XLS', pptx: 'PPT', text: 'TXT' }
 
 // One attached document, shown in the composer's strip (with a remove
 // button) and in message history (without).
 function DocChip({ d, onRemove }: { d: DocAttachment; onRemove?: () => void }) {
   return (
     <div className="attach-doc">
-      <span className="doc-emoji">{DOC_EMOJI[d.kind]}</span>
+      <span className="doc-kind">{DOC_LABEL[d.kind]}</span>
       <span className="doc-name" title={d.name}>
         {d.name}
       </span>
@@ -127,6 +127,14 @@ export default function App() {
   const [models, setModels] = useState<string[]>([])
   const [showSettings, setShowSettings] = useState(false)
   const [selProject, setSelProject] = useState<string | null>(null) // null = All chats
+  const [query, setQuery] = useState('')
+  const [closedFolders, setClosedFolders] = useState<Set<string>>(new Set())
+  const toggleFolder = (id: string) =>
+    setClosedFolders((s) => {
+      const n = new Set(s)
+      n.has(id) ? n.delete(id) : n.add(id)
+      return n
+    })
   const [mcp, setMcp] = useState<McpStatus[]>([])
   const [usage, setUsage] = useState<UsageReport | null>(null)
   const [compacting, setCompacting] = useState(false)
@@ -630,6 +638,58 @@ export default function App() {
     })
   }
 
+  const convRow = (c: ConversationMeta, nested: boolean, showTag: boolean) => {
+    const tag =
+      showTag && c.projectId ? settings.projects?.find((p) => p.id === c.projectId)?.name : undefined
+    return (
+      <div
+        key={c.id}
+        className={'conv' + (nested ? ' nested' : '') + (conv?.id === c.id ? ' active' : '')}
+        title={c.title}
+        onClick={() => editingId !== c.id && open(c.id)}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          setCtxMenu({ id: c.id, title: c.title, x: e.clientX, y: e.clientY })
+        }}
+      >
+        {editingId === c.id ? (
+          <input
+            className="conv-edit"
+            autoFocus
+            value={editTitle}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => setEditTitle(e.target.value)}
+            onBlur={() => void commitRename(c.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                void commitRename(c.id)
+              } else if (e.key === 'Escape') {
+                setEditingId(null)
+              }
+            }}
+          />
+        ) : (
+          <span>{c.title}</span>
+        )}
+        {tag && editingId !== c.id && <span className="ptag">{tag}</span>}
+        {editingId !== c.id && (
+          <button
+            className="x"
+            title="Delete"
+            onClick={(e) => {
+              e.stopPropagation()
+              del(c.id)
+            }}
+          >
+            ×
+          </button>
+        )}
+      </div>
+    )
+  }
+  const matchQ = (c: ConversationMeta) => !query || c.title.toLowerCase().includes(query.toLowerCase())
+
   const busy = !!conv && busyIds.has(conv.id)
   const myApprovals = approvals.filter((a) => a.convId === conv?.id)
   const msgs = conv?.messages ?? []
@@ -700,98 +760,84 @@ export default function App() {
   return (
     <div className="app" style={{ '--side-w': `${sideWidth}px` } as CSSProperties}>
       <aside className="side">
-        <div className="badge">
-          <img src={logo} alt="Sumi" />
+        <div className="brandrow">
+          <div className="badge">
+            <img src={logo} alt="Sumi" />
+          </div>
+          <div>
+            <h1 className="brand">Sumi</h1>
+            <p className="eyebrow">Chat · Tools · Agents</p>
+          </div>
         </div>
-        <h1 className="brand">Sumi</h1>
-        <p className="eyebrow">Chat · Tools · Agents</p>
+        <input
+          className="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search chats…"
+        />
         <button className="btn primary" onClick={newChat}>
           + New chat
         </button>
-        <div className="projects">
-          <div className="proj-head">
-            <span>Projects</span>
-            <button className="proj-add" title="New project" onClick={addProject}>
-              + New
-            </button>
-          </div>
-          <div className={'proj' + (selProject === null ? ' active' : '')} onClick={() => setSelProject(null)}>
-            <span>All chats</span>
-          </div>
-          {(settings.projects ?? []).map((p) => (
-            <div
-              key={p.id}
-              className={'proj' + (selProject === p.id ? ' active' : '')}
-              title={p.path}
-              onClick={() => setSelProject(p.id)}
-            >
-              <span>{p.name}</span>
-              <button
-                className="x"
-                title="Remove project (folder is not touched)"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  removeProject(p.id)
-                }}
-              >
-                ×
+        <div className="convs">
+          <div className="projects">
+            <div className="proj-head">
+              <span>Projects</span>
+              <button className="proj-add" title="New project" onClick={addProject}>
+                + New
               </button>
             </div>
-          ))}
-        </div>
-        <div className="convs">
-          {(selProject ? convs.filter((c) => c.projectId === selProject) : convs).map((c) => {
-            const tag =
-              selProject === null && c.projectId
-                ? settings.projects?.find((p) => p.id === c.projectId)?.name
-                : undefined
-            return (
-              <div
-                key={c.id}
-                className={'conv' + (conv?.id === c.id ? ' active' : '')}
-                title={c.title}
-                onClick={() => editingId !== c.id && open(c.id)}
-                onContextMenu={(e) => {
-                  e.preventDefault()
-                  setCtxMenu({ id: c.id, title: c.title, x: e.clientX, y: e.clientY })
-                }}
-              >
-                {editingId === c.id ? (
-                  <input
-                    className="conv-edit"
-                    autoFocus
-                    value={editTitle}
-                    onClick={(e) => e.stopPropagation()}
-                    onChange={(e) => setEditTitle(e.target.value)}
-                    onBlur={() => void commitRename(c.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        void commitRename(c.id)
-                      } else if (e.key === 'Escape') {
-                        setEditingId(null)
-                      }
-                    }}
-                  />
-                ) : (
-                  <span>{c.title}</span>
-                )}
-                {tag && editingId !== c.id && <span className="ptag">{tag}</span>}
-                {editingId !== c.id && (
-                  <button
-                    className="x"
-                    title="Delete"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      del(c.id)
+            <div className={'proj' + (selProject === null ? ' active' : '')} onClick={() => setSelProject(null)}>
+              <span className="chev">{selProject === null ? '▾' : '▸'}</span>
+              <span className="fname">All chats</span>
+            </div>
+            {selProject === null && convs.filter(matchQ).map((c) => convRow(c, true, true))}
+            {(settings.projects ?? []).map((p) => {
+              const isSel = selProject === p.id
+              const isOpen = isSel || !closedFolders.has(p.id)
+              return (
+                <Fragment key={p.id}>
+                  <div
+                    className={'proj' + (isSel ? ' active' : '')}
+                    title={p.path}
+                    onClick={() => {
+                      setSelProject(p.id)
+                      setClosedFolders((s) => {
+                        const n = new Set(s)
+                        n.delete(p.id)
+                        return n
+                      })
                     }}
                   >
-                    ×
-                  </button>
-                )}
-              </div>
-            )
-          })}
+                    <span
+                      className="chev"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        toggleFolder(p.id)
+                      }}
+                    >
+                      {isOpen ? '▾' : '▸'}
+                    </span>
+                    <span className="fname">{p.name}</span>
+                    <button
+                      className="x"
+                      title="Remove project (folder is not touched)"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        removeProject(p.id)
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                  {isOpen &&
+                    convs
+                      .filter((c) => c.projectId === p.id)
+                      .filter(matchQ)
+                      .map((c) => convRow(c, true, false))}
+                </Fragment>
+              )
+            })}
+          </div>
         </div>
         <p className="brand-note">
           <i className={mcp.some((m) => !m.ok) ? 'bad' : ''} />
@@ -803,7 +849,7 @@ export default function App() {
           </p>
         )}
         <button className="btn" onClick={() => setShowSettings(true)}>
-          ⚙ Settings
+          Settings
         </button>
         <div
           className="side-resizer"
@@ -834,7 +880,7 @@ export default function App() {
         {dragOver && <div className="drop-overlay">Drop files to attach</div>}
         <header className="top">
           <span className="cwd" title="Working directory">
-            📁 {settings.workingDir}
+            {settings.workingDir}
           </span>
           {conv && (
             <div className="top-right">
@@ -907,26 +953,57 @@ export default function App() {
               ) : m.role === 'assistant' ? (
                 <div className="msg bot">
                   {m.content && <Markdown remarkPlugins={[remarkGfm]}>{m.content}</Markdown>}
-                  {m.tool_calls?.map((tc) => {
-                    const r = results.get(tc.id)
-                    const pend = myApprovals.find((a) => a.toolCallId === tc.id)
-                    return (
-                      <details key={tc.id} className="tool" open={!!pend}>
-                        <summary>
-                          <b>{tc.function.name}</b> {r ? '✓' : pend ? '⏸ waiting' : '…'}
-                        </summary>
-                        <pre>{tc.function.arguments}</pre>
-                        {r && <pre className="out">{r.content}</pre>}
-                        {pend && (
-                          <div className="approve">
-                            <span>Allow this {pend.category} action?</span>
-                            <button className="btn primary" onClick={() => answer(pend, true)}>Allow</button>
-                            <button className="btn" onClick={() => answer(pend, false)}>Deny</button>
-                          </div>
-                        )}
-                      </details>
-                    )
-                  })}
+                  {(() => {
+                    // run_command calls collapse into ONE plain line per
+                    // message ("▸ run_command ✓ · 2 runs"), expandable to
+                    // the individual runs. Other tools keep their own line.
+                    type TC = NonNullable<ChatMessage['tool_calls']>[number]
+                    const groups: { name: string; calls: TC[] }[] = []
+                    for (const tc of m.tool_calls ?? []) {
+                      if (tc.function.name === 'run_command') {
+                        let g = groups.find((x) => x.name === 'run_command')
+                        if (!g) {
+                          g = { name: 'run_command', calls: [] }
+                          groups.push(g)
+                        }
+                        g.calls.push(tc)
+                      } else {
+                        groups.push({ name: tc.function.name, calls: [tc] })
+                      }
+                    }
+                    return groups.map((g) => {
+                      const pends = g.calls.map((tc) => myApprovals.find((a) => a.toolCallId === tc.id))
+                      const anyPend = pends.some(Boolean)
+                      const allDone = g.calls.every((tc) => results.has(tc.id))
+                      const status = anyPend ? '⏸ waiting' : allDone ? '✓' : '…'
+                      const label =
+                        g.calls.length > 1 ? `${g.name} ${status} · ${g.calls.length} runs` : `${g.name} ${status}`
+                      return (
+                        <details key={g.calls[0].id} className="tool" open={anyPend}>
+                          <summary>
+                            ▸ <b>{label}</b>
+                          </summary>
+                          {g.calls.map((tc, j) => {
+                            const r = results.get(tc.id)
+                            const pend = pends[j]
+                            return (
+                              <Fragment key={tc.id}>
+                                <pre>{tc.function.arguments}</pre>
+                                {r && <pre className="out">{r.content}</pre>}
+                                {pend && (
+                                  <div className="approve">
+                                    <span>Allow this {pend.category} action?</span>
+                                    <button className="btn primary" onClick={() => answer(pend, true)}>Allow</button>
+                                    <button className="btn" onClick={() => answer(pend, false)}>Deny</button>
+                                  </div>
+                                )}
+                              </Fragment>
+                            )
+                          })}
+                        </details>
+                      )
+                    })
+                  })()}
                 </div>
               ) : null}
             </Fragment>
@@ -1032,7 +1109,7 @@ export default function App() {
                   }}
                 />
                 <button className="btn attach" title="Attach images or documents" onClick={() => fileInputRef.current?.click()}>
-                  📎
+                  Attach
                 </button>
                 {busy ? (
                   <button className="btn" onClick={() => conv && api.stop(conv.id)}>■ Stop</button>

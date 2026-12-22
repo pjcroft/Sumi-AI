@@ -1,5 +1,5 @@
 // Wiring checks for the 0.9.4 UI fixes (App.tsx / styles.css source level):
-// the floating working pill, the light-gray tool cards, plain-text streaming,
+// the floating working pill, the plain tool lines, plain-text streaming,
 // and the calmer auto-scroll. The renderer has no DOM test rig; these assert
 // the shipped pieces are actually present and connected.
 import { readFileSync } from 'node:fs'
@@ -20,7 +20,7 @@ check('pill styles ship with a pulsing dot', css.includes('.workpill{') && css.i
 check('busy timer effect runs before the settings early-return (hook order)', app.indexOf('setInterval(() => setBusyTick') > -1 && app.indexOf('setInterval(() => setBusyTick') < app.indexOf('if (!settings) return null'))
 check('streaming renders as plain text, not markdown', app.includes('<div className="streamtext">{streaming}</div>') && css.includes('.streamtext{white-space:pre-wrap'))
 check('auto-scroll follows streaming when pinned to bottom without yanking', app.includes('stickToBottomRef') && app.includes('requestAnimationFrame') && app.includes('chatRef'))
-check('tool cards are light moss-green with dark text', css.includes('.tool{background:#e5ece3') && css.includes('.tool pre{background:#f2f6f0;color:#1e261c}'))
+check('tool entries are plain lines with no coloured box (0.9.5)', css.includes('.tool{background:transparent') && app.includes("· ${g.calls.length} runs"))
 
 console.log(`\nuifix harness: ${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)
