@@ -1,12 +1,39 @@
-<p align="center"><img src="logo.png" alt="Sumi" width="256"></p>
+<p align="center"><img src="screenshots/page-banner.jpg" width="100%" alt="Sumi — an open ink circle with a moss-green dot. Your models. Your machine. Your OK."></p>
 
 # Sumi
 
-Desktop AI chat and agent harness for macOS and Linux (Electron, React, TypeScript).
+**A desktop AI chat and agent harness for macOS and Linux that I built.** Bring whichever model you like, hand it real tools, and it asks before it changes anything.
 
-Bring your own model — Claude or ChatGPT on your subscription, any model on OpenRouter, OpenAI Codex (API key), or a local model (AnythingLLM, Ollama, LM Studio) — and fit it with tools, projects, memory, and per-category approvals.
+Free and open source · Electron, React, TypeScript
 
-![Sumi main window](screenshots/main.png)
+![Sumi fixing a time zone bug, with project folders in the sidebar](screenshots/chat.jpg)
+
+## Looking is free, changing needs your OK
+
+Every tool is filed as `read`, `write`, `exec` or `mcp`. Out of the box reads run, and the other three stop and wait. Approvals are a checkpoint, not a sandbox: an approved command runs as you.
+
+![Sumi waiting for approval before running a command](screenshots/approval.jpg)
+
+## Bring your own model
+
+Sign in with a Claude or ChatGPT plan, paste an OpenRouter or OpenAI key, or point it at a model on your own hardware.
+
+![Illustration: several model providers feeding one message box](screenshots/page-models.jpg)
+
+## It works where your stuff is
+
+![Illustration: Sumi connected to local files, SSH, SMB, Tailscale, web search and MCP servers](screenshots/page-reach.jpg)
+
+## A closer look
+
+| | |
+|---|---|
+| ![Provider settings](screenshots/settings.jpg) | ![Usage tracking](screenshots/usage.jpg) |
+| Providers in one place | Usage per source |
+| ![Attached documents](screenshots/docs.jpg) | ![Context compaction](screenshots/compact.jpg) |
+| Documents are read on your machine | Long chats get folded, not forgotten |
+
+*Screenshots show the real interface with made-up data.*
 
 ## Features
 
@@ -39,7 +66,7 @@ npm run dist   # dmg on macOS, AppImage + deb on Linux
 
 ## Android (Pixel / any Android 7+)
 
-A phone build lives alongside the desktop app (Capacitor wrapper around the same UI). It supports streaming chat, model picker, saved chats, image/document attachments, web search (SearXNG), and HTTP MCP servers. Local files, shell, SSH, SMB, and desktop subscription logins are desktop-only.
+A phone build lives alongside the desktop app (Capacitor wrapper around the same UI). It supports streaming chat, model picker, image/document attachments, web search (SearXNG), and HTTP MCP servers. Local files, shell, SSH, SMB, and desktop subscription logins are desktop-only.
 
 Build (needs JDK 17+, Android SDK with platform 35/36 and build-tools, `ANDROID_HOME` set):
 
