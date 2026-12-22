@@ -811,7 +811,10 @@ export default function App() {
             {selProject === null && convs.filter(matchQ).map((c) => convRow(c, true, true))}
             {(settings.projects ?? []).map((p) => {
               const isSel = selProject === p.id
-              const isOpen = isSel || !closedFolders.has(p.id)
+              // Open state is the folder's own toggle (row click or chevron);
+              // selection no longer forces it open, so a selected folder can
+              // be folded up to clean up the sidebar.
+              const isOpen = !closedFolders.has(p.id)
               return (
                 <Fragment key={p.id}>
                   <div
@@ -819,11 +822,7 @@ export default function App() {
                     title={p.path}
                     onClick={() => {
                       setSelProject(p.id)
-                      setClosedFolders((s) => {
-                        const n = new Set(s)
-                        n.delete(p.id)
-                        return n
-                      })
+                      toggleFolder(p.id)
                     }}
                   >
                     <span

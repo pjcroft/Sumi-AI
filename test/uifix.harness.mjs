@@ -26,6 +26,7 @@ check('nested chats sit under a guide line, clearly inside their folder (0.9.6)'
 check('no highlighter/accent bar on selected sidebar rows (0.9.6)', !css.includes('.proj.active{box-shadow') && !css.includes('.conv.active{box-shadow') && !/inset 2px 0 0/.test(css))
 check('bot cards are unmistakable parchment, not near-white (0.9.6)', css.includes('--panel:#F2E6C4') && css.includes('--panel-line:#D3BE8C') && css.includes('.msg.bot{align-self:stretch;background:var(--panel);border:1px solid var(--panel-line)}'))
 check('chat column uses ~78% of the main width, capped (0.9.6)', css.includes('--col:min(78%,1500px)'))
+check('folder row click selects AND toggles open/closed; selection does not force a folder open (0.9.7)', /onClick=\{\(\) => \{\s*setSelProject\(p\.id\)\s*toggleFolder\(p\.id\)\s*\}\}/.test(app) && app.includes('const isOpen = !closedFolders.has(p.id)') && !app.includes('isSel || !closedFolders.has'))
 
 console.log(`\nuifix harness: ${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)
