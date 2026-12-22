@@ -35,6 +35,24 @@ function bytesToBase64(buf: ArrayBuffer): string {
 
 const DOC_LABEL: Record<DocKind, string> = { pdf: 'PDF', docx: 'DOC', xlsx: 'XLS', pptx: 'PPT', text: 'TXT' }
 
+// Sidebar project folder: a real folder glyph, open while the folder is
+// expanded and closed while collapsed — the tiny text chevron alone read
+// as a dot, so folder-vs-chat was unclear.
+function FolderIcon({ open }: { open: boolean }) {
+  return (
+    <svg className="ficon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      {open ? (
+        <>
+          <path d="M2.5 5.5A1.5 1.5 0 0 1 4 4h4.6a1.5 1.5 0 0 1 1.1.5L11.6 6H20a1.5 1.5 0 0 1 1.5 1.5V10H2.5z" opacity=".55" />
+          <path d="M2.2 11.4A1.5 1.5 0 0 1 3.6 9.8h17.5a1.5 1.5 0 0 1 1.4 2L20.8 18a1.5 1.5 0 0 1-1.5 1.1H5.2a1.5 1.5 0 0 1-1.4-1.1z" />
+        </>
+      ) : (
+        <path d="M2.5 5.5A1.5 1.5 0 0 1 4 4h4.6a1.5 1.5 0 0 1 1.1.5L11.6 6H20a1.5 1.5 0 0 1 1.5 1.5V18A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18z" />
+      )}
+    </svg>
+  )
+}
+
 // One attached document, shown in the composer's strip (with a remove
 // button) and in message history (without).
 function DocChip({ d, onRemove }: { d: DocAttachment; onRemove?: () => void }) {
@@ -817,6 +835,7 @@ export default function App() {
                     >
                       {isOpen ? '▾' : '▸'}
                     </span>
+                    <FolderIcon open={isOpen} />
                     <span className="fname">{p.name}</span>
                     <button
                       className="x"
@@ -829,11 +848,14 @@ export default function App() {
                       ×
                     </button>
                   </div>
-                  {isOpen &&
-                    convs
-                      .filter((c) => c.projectId === p.id)
-                      .filter(matchQ)
-                      .map((c) => convRow(c, true, false))}
+                  {isOpen && (
+                    <div className="proj-chats">
+                      {convs
+                        .filter((c) => c.projectId === p.id)
+                        .filter(matchQ)
+                        .map((c) => convRow(c, true, false))}
+                    </div>
+                  )}
                 </Fragment>
               )
             })}

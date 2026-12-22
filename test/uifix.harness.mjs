@@ -21,6 +21,11 @@ check('busy timer effect runs before the settings early-return (hook order)', ap
 check('streaming renders as plain text, not markdown', app.includes('<div className="streamtext">{streaming}</div>') && css.includes('.streamtext{white-space:pre-wrap'))
 check('auto-scroll follows streaming when pinned to bottom without yanking', app.includes('stickToBottomRef') && app.includes('requestAnimationFrame') && app.includes('chatRef'))
 check('tool entries are plain lines with no coloured box (0.9.5)', css.includes('.tool{background:transparent') && app.includes("· ${g.calls.length} runs"))
+check('project rows carry a real SVG folder icon, open/closed by state (0.9.6)', app.includes('function FolderIcon') && app.includes('<svg className="ficon"') && app.includes('<FolderIcon open={isOpen} />'))
+check('nested chats sit under a guide line, clearly inside their folder (0.9.6)', app.includes('className="proj-chats"') && css.includes('.proj-chats{') && css.includes('border-left:1px solid var(--side-line)') && css.includes('margin-left:26px'))
+check('no highlighter/accent bar on selected sidebar rows (0.9.6)', !css.includes('.proj.active{box-shadow') && !css.includes('.conv.active{box-shadow') && !/inset 2px 0 0/.test(css))
+check('bot cards are unmistakable parchment, not near-white (0.9.6)', css.includes('--panel:#F2E6C4') && css.includes('--panel-line:#D3BE8C') && css.includes('.msg.bot{align-self:stretch;background:var(--panel);border:1px solid var(--panel-line)}'))
+check('chat column uses ~78% of the main width, capped (0.9.6)', css.includes('--col:min(78%,1500px)'))
 
 console.log(`\nuifix harness: ${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

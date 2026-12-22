@@ -2,14 +2,15 @@
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:500;font-display:swap;src:url("./fonts/ibm-plex-sans-500.woff2") format("woff2")}
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:600;font-display:swap;src:url("./fonts/ibm-plex-sans-600.woff2") format("woff2")}
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:700;font-display:swap;src:url("./fonts/ibm-plex-sans-700.woff2") format("woff2")}
-/* ===== Sumi 0.9.5: warm parchment, flat and squared (approved v13) ===== */
+/* ===== Sumi 0.9.6: warm parchment, flat and squared (approved v13 + fixes) ===== */
 :root{
   --bg:#EFE7D0;
   --side:#3B3A36;
   --side2:#44433D;
   --side-hover:#45443E;
-  --panel:#F6F1DE;
-  --panel-solid:#F6F1DE;
+  --panel:#F2E6C4;
+  --panel-solid:#F2E6C4;
+  --panel-line:#D3BE8C;
   --text:#26241F;
   --muted:#7A7261;
   --side-text:#F2EEE3;
@@ -22,7 +23,7 @@
   --tan:#8A8271;
   --user:#CFC5AE;
   --user-line:#A79B7E;
-  --col:760px;
+  --col:min(78%,1500px);
 }
 *{box-sizing:border-box}
 html,body,#root{height:100%}
@@ -69,8 +70,11 @@ button{font:inherit}
 .proj-add{background:none;border:0;color:var(--side-muted);cursor:pointer;font:inherit;font-size:.64rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:0}
 .proj-add:hover{color:var(--side-text)}
 .proj{display:flex;align-items:center;gap:.45rem;padding:.38rem .55rem;border-radius:6px;cursor:pointer;color:var(--side-muted);font-size:.84rem}
-.proj .chev{flex:none;width:.8rem;color:var(--side-muted);font-size:.68rem}
-.proj .fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.proj .chev{flex:none;width:.95rem;color:var(--side-muted);font-size:.82rem;text-align:center}
+.proj .ficon{flex:none;width:16px;height:16px;color:#D9B36A}
+.proj .fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-weight:600}
+.proj-chats{position:relative;margin-left:26px;border-left:1px solid var(--side-line);padding-left:10px;display:flex;flex-direction:column;gap:2px}
+.proj-chats .conv.nested{margin-left:0}
 .proj:hover{background:var(--side2);color:var(--side-text)}
 .proj.active{background:var(--side2);color:var(--side-text)}
 .ptag{flex:none;color:#CFCABD;font-size:.64rem;border:1px solid #7A7668;border-radius:4px;padding:0 .4rem;white-space:nowrap}
@@ -106,7 +110,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 
 .msg{padding:.8rem 1.1rem;border-radius:8px;overflow-wrap:anywhere}
 .msg.user{align-self:flex-end;width:auto;max-width:78%;background:var(--user);border:1px solid var(--user-line);white-space:pre-wrap}
-.msg.bot{align-self:stretch;background:var(--panel);border:1px solid var(--line)}
+.msg.bot{align-self:stretch;background:var(--panel);border:1px solid var(--panel-line)}
 .msg.bot p{margin:.4em 0}
 .msg.bot a{color:var(--accent)}
 .msg pre{background:rgba(38,36,31,.05);border:1px solid var(--line);border-radius:6px;padding:.7rem;overflow:auto;font-size:.84rem;color:var(--text)}
