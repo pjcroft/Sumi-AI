@@ -1,6 +1,6 @@
 {
   "name": "harness",
-  "version": "0.9.7",
+  "version": "0.9.8",
   "description": "Multi-provider AI chat + agent harness (OpenRouter, OpenAI, OpenAI Codex, Claude/ChatGPT subscriptions, local models, MCP)",
   "main": "out/main/index.mjs",
   "author": "you",

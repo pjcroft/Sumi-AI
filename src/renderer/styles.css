@@ -109,7 +109,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .pills span{font-size:.76rem;color:#575248;border:1px solid var(--line);background:#F6F1DE;padding:.2rem .65rem;border-radius:4px}
 
 .msg{padding:.8rem 1.1rem;border-radius:8px;overflow-wrap:anywhere}
-.msg.user{align-self:flex-end;width:auto;max-width:78%;background:var(--user);border:1px solid var(--user-line);white-space:pre-wrap}
+.msg.user{align-self:center;width:auto;max-width:78%;background:var(--user);border:1px solid var(--user-line);white-space:pre-wrap}
 .msg.bot{align-self:stretch;background:var(--panel);border:1px solid var(--panel-line)}
 .msg.bot p{margin:.4em 0}
 .msg.bot a{color:var(--accent)}

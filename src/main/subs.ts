@@ -67,7 +67,7 @@ export function codexHeaders(token: string, accountId?: string): Record<string, 
 
 // Mirrors the current Codex CLI version: the models endpoint serves a legacy
 // list unless the client identifies a version, so send the CLI's.
-const CODEX_CLIENT_VERSION = '0.166.0'
+const CODEX_CLIENT_VERSION = '0.179.0'
 
 // Live Codex model list: pi-ai's static catalog goes stale between releases
 // (e.g. GPT-5.5 retired from ChatGPT sign-in while the catalog still listed
