@@ -39,7 +39,7 @@ Sign in with a Claude or ChatGPT plan, paste an OpenRouter or OpenAI key, or poi
 
 - **Providers & subscriptions**: OpenRouter, OpenAI, OpenAI Codex (API key via Responses API), Anthropic (OpenAI-compat), Ollama, LM Studio / AnythingLLM, or any OpenAI-compatible URL, plus Claude Pro/Max and ChatGPT Plus/Pro subscription sign-ins and per-source usage tracking.
 - **Projects & threads**: Folder-tree sidebar — projects are folders with their chats nested under them, and clicking a folder folds its chats away to keep the sidebar tidy. Resizable sidebar, right-click thread rename/delete, and automatic or manual context compaction.
-- **Look & feel**: Warm parchment interface, no bright white. Your messages and the composer sit in brownish grey so they stand out from the agent's replies, and tool runs collapse to a single expandable line instead of filling the thread.
+- **Look & feel**: Neutral dark gray canvas with a darker sidebar, darker inset user and composer boxes, warm cream text, parchment settings and action buttons, and tool runs that collapse to a single expandable line instead of filling the thread.
 - **Image & document attachments** 🖼📄: Paste or drag-and-drop files anywhere in the chat window — images go to vision-capable models, and documents (PDF, Word, Excel, PowerPoint, and text/code files) are extracted locally (PDFs up to 10 MB can also ride as the original file on OpenRouter / OpenAI). Up to 4 images and 4 documents per message.
 - **Agent tools** (with per-category approval: `read` / `write` / `exec` / `mcp`): Local files, shell, SSH (`ssh_*`, uses your keys/agent/`~/.ssh/config`, works with Tailscale hostnames), SMB (`smbclient`), Tailscale status, HTTP fetch, and `web_search` (SearXNG).
 - **MCP**: `stdio` or streamable-HTTP servers configured in Settings as JSON.
@@ -67,6 +67,8 @@ npm run dist   # dmg on macOS, AppImage + deb on Linux
 ## Android (Pixel / any Android 7+)
 
 A phone build lives alongside the desktop app (Capacitor wrapper around the same UI). It supports streaming chat, model picker, image/document attachments, web search (SearXNG), and HTTP MCP servers. Local files, shell, SSH, SMB, and desktop subscription logins are desktop-only.
+
+<p align="center"><img src="screenshots/mobile.jpg" width="320" alt="Sumi on Android"></p>
 
 Build (needs JDK 17+, Android SDK with platform 35/36 and build-tools, `ANDROID_HOME` set):
 
