@@ -1,5 +1,18 @@
 import { useEffect, useState } from 'react'
-import type { McpServerConfig, McpStatus, Policy, Provider, Settings, SmbCredential, SubStatus, SubWhich, ToolCategory, UsageReport } from '@shared/types'
+import type { McpServerConfig, McpStatus, PaletteId, Policy, Provider, Settings, SmbCredential, SubStatus, SubWhich, ThemeMode, ToolCategory, UsageReport } from '@shared/types'
+
+const THEME_MODES: { id: ThemeMode; label: string }[] = [
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+  { id: 'system', label: 'System' }
+]
+
+const PALETTES: { id: PaletteId; label: string; desc: string; swatches: [string, string, string] }[] = [
+  { id: 'moss-cedar', label: 'Moss & Cedar', desc: 'Pine-charcoal / hinoki · celadon accent', swatches: ['#1C231D', '#E6E9DF', '#92B487'] },
+  { id: 'stone-terracotta', label: 'Stone & Terracotta', desc: 'Volcanic basalt / washi · clay accent', swatches: ['#221D19', '#EAE0D2', '#CC7E5B'] },
+  { id: 'sand-brass', label: 'Sand & Brass', desc: 'Espresso-taupe / limestone · brass accent', swatches: ['#24201B', '#E8E1D1', '#CFA96E'] },
+  { id: 'slate-indigo', label: 'Slate & Indigo', desc: 'River-slate / fog paper · aizome accent', swatches: ['#1B2128', '#DFE5EA', '#7C97B2'] }
+]
 
 const PRESETS: Omit<Provider, 'id'>[] = [
   { name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', apiKey: '' },
@@ -11,6 +24,7 @@ const PRESETS: Omit<Provider, 'id'>[] = [
 ]
 
 type SectionId =
+  | 'appearance'
   | 'providers'
   | 'subscriptions'
   | 'usage'
@@ -25,6 +39,7 @@ type SectionId =
 // desktopOnly sections keep the original mobile hiding (Subscriptions,
 // Usage, Working directory and SMB were not shown on mobile).
 const SECTIONS: { id: SectionId; label: string; desktopOnly?: boolean }[] = [
+  { id: 'appearance', label: 'Appearance' },
   { id: 'providers', label: 'Providers' },
   { id: 'subscriptions', label: 'Subscription accounts', desktopOnly: true },
   { id: 'usage', label: 'Usage', desktopOnly: true },
@@ -40,6 +55,7 @@ const SECTIONS: { id: SectionId; label: string; desktopOnly?: boolean }[] = [
 export default function SettingsModal(props: {
   settings: Settings
   mcp: McpStatus[]
+  onPreviewTheme?: (theme: ThemeMode, palette: PaletteId) => void
   onSave: (s: Settings) => void
   onClose: () => void
 }) {
@@ -57,7 +73,17 @@ export default function SettingsModal(props: {
   const [all, setAll] = useState<string[]>([])
   const [filter, setFilter] = useState('')
   const [loadErr, setLoadErr] = useState('')
-  const [section, setSection] = useState<SectionId>('providers')
+  const [section, setSection] = useState<SectionId>('appearance')
+  const curTheme: ThemeMode = s.theme ?? 'dark'
+  const curPalette: PaletteId = s.palette ?? 'moss-cedar'
+  const pickTheme = (theme: ThemeMode) => {
+    setS({ ...s, theme })
+    props.onPreviewTheme?.(theme, curPalette)
+  }
+  const pickPalette = (palette: PaletteId) => {
+    setS({ ...s, palette })
+    props.onPreviewTheme?.(curTheme, palette)
+  }
   const enabled = s.enabledModels?.[mp] ?? []
   const setEnabled = (list: string[]) => setS({ ...s, enabledModels: { ...s.enabledModels, [mp]: list } })
 
@@ -134,9 +160,50 @@ export default function SettingsModal(props: {
                 {x.label}
               </button>
             ))}
-            <div className="set-ver">Sumi 0.9.5</div>
+            <div className="set-ver">Sumi 0.9.11</div>
           </nav>
           <div className="set-pane">
+            {section === 'appearance' && (
+              <>
+                <h4>Appearance</h4>
+                <p className="hint">Mode</p>
+                <div className="seg-row" role="group" aria-label="Theme mode">
+                  {THEME_MODES.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className={'seg-btn' + (curTheme === m.id ? ' on' : '')}
+                      onClick={() => pickTheme(m.id)}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="hint" style={{ marginTop: '.6rem' }}>Earth palette</p>
+                <div className="pal-grid" role="group" aria-label="Earth palette">
+                  {PALETTES.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={'pal-card' + (curPalette === p.id ? ' on' : '')}
+                      onClick={() => pickPalette(p.id)}
+                    >
+                      <span className="pal-swatches" aria-hidden="true">
+                        {p.swatches.map((hex) => (
+                          <span key={hex} className="pal-dot" style={{ background: hex }} />
+                        ))}
+                      </span>
+                      <span className="pal-meta">
+                        <strong>{p.label}</strong>
+                        <span>{p.desc}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <p className="hint">Changes preview immediately; click Save to keep them.</p>
+              </>
+            )}
+
             {section === 'providers' && (
               <>
                 <h4>Providers</h4>

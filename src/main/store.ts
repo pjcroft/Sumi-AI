@@ -35,6 +35,8 @@ export const defaultSettings = (): Settings => ({
   mcpServers: [],
   smb: [],
   searxngUrl: '',
+  theme: 'dark',
+  palette: 'moss-cedar',
   subscriptions: {}
 })
 

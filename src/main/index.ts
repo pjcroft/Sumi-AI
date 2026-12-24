@@ -41,7 +41,7 @@ function createWindow() {
     height: 840,
     minWidth: 760,
     minHeight: 520,
-    backgroundColor: '#e6e1d6',
+    backgroundColor: '#131914',
     title: 'Sumi',
     icon: join(mainDir, '../../resources/logo.png'),
     webPreferences: { preload: join(mainDir, '../preload/index.js'), sandbox: false }

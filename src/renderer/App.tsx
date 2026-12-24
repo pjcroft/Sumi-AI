@@ -11,7 +11,9 @@ import type {
   DocAttachment,
   ImageAttachment,
   McpStatus,
+  PaletteId,
   Settings,
+  ThemeMode,
   UsageReport
 } from '@shared/types'
 import SettingsModal from './SettingsModal'
@@ -34,6 +36,33 @@ function bytesToBase64(buf: ArrayBuffer): string {
 }
 
 const DOC_LABEL: Record<DocKind, string> = { pdf: 'PDF', docx: 'DOC', xlsx: 'XLS', pptx: 'PPT', text: 'TXT' }
+
+// Minimal inline SVG icons for the 03B rail and collapsible diff handle
+const RailIcons = {
+  chat: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>,
+  folder: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>,
+  search: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>,
+  code: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>,
+  settings: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.74 0-1.25.4-1.51 1z"/></svg>,
+  chevLeft: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>,
+  panelClose: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/><path d="m10 9 3 3-3 3"/></svg>,
+  arrowUp: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+}
+
+function UsageRing({ pct }: { pct: number }) {
+  const r = 11.5
+  const c = 2 * Math.PI * r
+  const clamped = Math.max(0, Math.min(100, pct))
+  return (
+    <svg width="26" height="26" viewBox="0 0 26 26" style={{ transform: 'rotate(-90deg)' }} aria-hidden="true">
+      <circle cx="13" cy="13" r={r} fill="none" stroke="var(--ring-track)" strokeWidth="2.5" />
+      <circle
+        cx="13" cy="13" r={r} fill="none" stroke="var(--accent)" strokeWidth="2.5"
+        strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - clamped / 100)}
+      />
+    </svg>
+  )
+}
 
 // Sidebar project folder: a real folder glyph, open while the folder is
 // expanded and closed while collapsed — the tiny text chevron alone read
@@ -177,6 +206,19 @@ export default function App() {
     const n = Number(localStorage.getItem('sumi.sideWidth'))
     return Number.isFinite(n) && n >= 200 && n <= 480 ? n : 256
   })
+  const [leftDrawer, setLeftDrawer] = useState<'chats' | 'projects' | 'search' | null>(null)
+  const [diffOpen, setDiffOpen] = useState<boolean>(() => localStorage.getItem('sumi.diffOpen') === '1')
+  const [diffTab, setDiffTab] = useState<'diff' | 'tools' | 'chats'>('diff')
+  const [themePreview, setThemePreview] = useState<{ theme: ThemeMode; palette: PaletteId } | null>(null)
+  const [sysDark, setSysDark] = useState<boolean>(() => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true)
+
+  const toggleDiff = () =>
+    setDiffOpen((prev) => {
+      const next = !prev
+      localStorage.setItem('sumi.diffOpen', next ? '1' : '0')
+      return next
+    })
+
   const [ctxMenu, setCtxMenu] = useState<{ id: string; title: string; x: number; y: number } | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editTitle, setEditTitle] = useState('')
@@ -312,6 +354,42 @@ export default function App() {
       window.removeEventListener('dragover', guard)
       window.removeEventListener('drop', guard)
     }
+  }, [])
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)')
+    if (!mq) return
+    const onChange = (e: MediaQueryListEvent) => setSysDark(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  useEffect(() => {
+    const mode = themePreview?.theme ?? settings?.theme ?? 'dark'
+    const resolved = mode === 'system' ? (sysDark ? 'dark' : 'light') : mode
+    const pal = themePreview?.palette ?? settings?.palette ?? 'moss-cedar'
+    document.documentElement.dataset.theme = resolved
+    document.documentElement.dataset.palette = pal
+  }, [settings?.theme, settings?.palette, themePreview, sysDark])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+        e.preventDefault()
+        setDiffOpen((prev) => {
+          const next = !prev
+          localStorage.setItem('sumi.diffOpen', next ? '1' : '0')
+          return next
+        })
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setLeftDrawer((d) => (d === 'search' ? null : 'search'))
+      } else if (e.key === 'Escape') {
+        setLeftDrawer(null)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
   if (!settings) return null
@@ -774,117 +852,178 @@ export default function App() {
           .map((l) => `${l.label} ${l.value}`)
           .join(' · ')}`
       : ''
+  const usagePctMatch = usageText.match(/(\d+(?:\.\d+)?)\s*%/)
+  const usagePct = usagePctMatch ? Number(usagePctMatch[1]) : 0
+
+  // Collect tool calls & outputs for the right Diff / Tools inspector pane.
+  const toolEntries = msgs.flatMap((m) =>
+    m.role === 'assistant'
+      ? (m.tool_calls ?? []).map((tc) => ({
+          id: tc.id,
+          name: tc.function.name,
+          args: tc.function.arguments,
+          output: results.get(tc.id)?.content ?? ''
+        }))
+      : []
+  )
+  const diffEntries = toolEntries.filter((t) => /write|edit|patch|replace|create/i.test(t.name))
+  const mcpOkCount = mcp.filter((m) => m.ok).length
+  const mcpBad = mcp.some((m) => !m.ok)
 
   return (
-    <div className="app" style={{ '--side-w': `${sideWidth}px` } as CSSProperties}>
-      <aside className="side">
-        <div className="brandrow">
-          <div className="badge">
-            <img src={logo} alt="Sumi" />
-          </div>
-          <div>
-            <h1 className="brand">Sumi</h1>
-            <p className="eyebrow">Chat · Tools · Agents</p>
-          </div>
-        </div>
-        <input
-          className="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search chats…"
-        />
-        <button className="btn primary" onClick={newChat}>
-          + New chat
+    <div className="app">
+      {/* Slim left glass icon rail (03B) */}
+      <nav className="rail glass" aria-label="Primary navigation">
+        <button className="rail-logo" title="Sumi — New chat" onClick={() => { void newChat(); setLeftDrawer(null) }}>
+          <img src={logo} alt="Sumi" />
         </button>
-        <div className="convs">
-          <div className="projects">
-            <div className="proj-head">
-              <span>Projects</span>
-              <button className="proj-add" title="New project" onClick={addProject}>
-                + New
-              </button>
-            </div>
-            <div className={'proj' + (selProject === null ? ' active' : '')} onClick={() => setSelProject(null)}>
-              <span className="chev">{selProject === null ? '▾' : '▸'}</span>
-              <span className="fname">All chats</span>
-            </div>
-            {selProject === null && convs.filter(matchQ).map((c) => convRow(c, true, true))}
-            {(settings.projects ?? []).map((p) => {
-              const isSel = selProject === p.id
-              // Open state is the folder's own toggle (row click or chevron);
-              // selection no longer forces it open, so a selected folder can
-              // be folded up to clean up the sidebar.
-              const isOpen = !closedFolders.has(p.id)
-              return (
-                <Fragment key={p.id}>
-                  <div
-                    className={'proj' + (isSel ? ' active' : '')}
-                    title={p.path}
-                    onClick={() => {
-                      setSelProject(p.id)
-                      toggleFolder(p.id)
-                    }}
-                  >
-                    <span
-                      className="chev"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        toggleFolder(p.id)
-                      }}
-                    >
-                      {isOpen ? '▾' : '▸'}
-                    </span>
-                    <FolderIcon open={isOpen} />
-                    <span className="fname">{p.name}</span>
-                    <button
-                      className="x"
-                      title="Remove project (folder is not touched)"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        removeProject(p.id)
-                      }}
-                    >
-                      ×
-                    </button>
-                  </div>
-                  {isOpen && (
-                    <div className="proj-chats">
-                      {convs
-                        .filter((c) => c.projectId === p.id)
-                        .filter(matchQ)
-                        .map((c) => convRow(c, true, false))}
-                    </div>
-                  )}
-                </Fragment>
-              )
-            })}
-          </div>
+        <button
+          className={'rail-btn' + (leftDrawer === 'chats' ? ' active' : '')}
+          title="Recent chats"
+          aria-label="Recent chats"
+          onClick={() => setLeftDrawer((d) => (d === 'chats' ? null : 'chats'))}
+        >
+          {RailIcons.chat}
+        </button>
+        <button
+          className={'rail-btn' + (leftDrawer === 'projects' ? ' active' : '')}
+          title="Projects"
+          aria-label="Projects"
+          onClick={() => setLeftDrawer((d) => (d === 'projects' ? null : 'projects'))}
+        >
+          {RailIcons.folder}
+        </button>
+        <button
+          className={'rail-btn' + (leftDrawer === 'search' ? ' active' : '')}
+          title="Search chats (⌘K)"
+          aria-label="Search chats"
+          onClick={() => setLeftDrawer((d) => (d === 'search' ? null : 'search'))}
+        >
+          {RailIcons.search}
+        </button>
+        <button
+          className={'rail-btn' + (diffOpen ? ' active' : '')}
+          title="Toggle Diff & Tools pane (⌘\)"
+          aria-label="Toggle Diff and Tools pane"
+          onClick={toggleDiff}
+        >
+          {RailIcons.code}
+        </button>
+        <div className="rail-foot">
+          <button
+            className="usage-ring-btn"
+            title={usageText || 'Usage & Accounts (open Settings)'}
+            aria-label="Usage"
+            onClick={() => setShowSettings(true)}
+          >
+            <UsageRing pct={usagePct} />
+          </button>
+          <span
+            className={'mcp-dot' + (mcpBad ? ' bad' : '')}
+            title={mcp.length ? `${mcpOkCount}/${mcp.length} MCP servers online` : 'No MCP servers'}
+          />
+          <button
+            className="rail-btn"
+            title="Settings"
+            aria-label="Settings"
+            onClick={() => setShowSettings(true)}
+          >
+            {RailIcons.settings}
+          </button>
         </div>
-        <p className="brand-note">
-          <i className={mcp.some((m) => !m.ok) ? 'bad' : ''} />
-          {mcp.length ? `${mcp.filter((m) => m.ok).length}/${mcp.length} MCP servers` : 'No MCP servers'}
-        </p>
-        {usageText && (
-          <p className="usage-line" title="Open Settings" onClick={() => setShowSettings(true)}>
-            {usageText}
+      </nav>
+
+      {/* Floating glass drawer for Chats / Projects / Search */}
+      {leftDrawer && (
+        <aside className="drawer" aria-label={leftDrawer}>
+          <div className="drawer-head">
+            <h2>{leftDrawer === 'chats' ? 'Chats' : leftDrawer === 'projects' ? 'Projects' : 'Search'}</h2>
+            <button className="drawer-close" aria-label="Close drawer" onClick={() => setLeftDrawer(null)}>×</button>
+          </div>
+          <button className="btn primary" onClick={() => { void newChat(); setLeftDrawer(null) }}>
+            + New chat
+          </button>
+          <input
+            className="search"
+            autoFocus={leftDrawer === 'search'}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search chats…"
+          />
+          <div className="convs">
+            {leftDrawer === 'projects' ? (
+              <div className="projects">
+                <div className="proj-head">
+                  <span>Projects</span>
+                  <button className="proj-add" title="New project" onClick={addProject}>+ New</button>
+                </div>
+                {(settings.projects ?? []).map((p) => {
+                  const isSel = selProject === p.id
+                  const isOpen = !closedFolders.has(p.id)
+                  return (
+                    <Fragment key={p.id}>
+                      <div
+                        className={'proj' + (isSel ? ' active' : '')}
+                        title={p.path}
+                        onClick={() => {
+                          setSelProject(p.id)
+                          toggleFolder(p.id)
+                        }}
+                      >
+                        <span
+                          className="chev"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            toggleFolder(p.id)
+                          }}
+                        >
+                          {isOpen ? '▾' : '▸'}
+                        </span>
+                        <FolderIcon open={isOpen} />
+                        <span className="fname">{p.name}</span>
+                        <button
+                          className="x"
+                          title="Remove project (folder is not touched)"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            removeProject(p.id)
+                          }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                      {isOpen && (
+                        <div className="proj-chats">
+                          {convs
+                            .filter((c) => c.projectId === p.id)
+                            .filter(matchQ)
+                            .map((c) => convRow(c, true, false))}
+                        </div>
+                      )}
+                    </Fragment>
+                  )
+                })}
+                {!(settings.projects ?? []).length && (
+                  <p className="wb-empty">No projects yet. Click + New to add a folder.</p>
+                )}
+              </div>
+            ) : (
+              convs.filter(matchQ).map((c) => convRow(c, false, true))
+            )}
+          </div>
+          <p className="brand-note">
+            {mcp.length ? `${mcpOkCount}/${mcp.length} MCP servers` : 'No MCP servers'}
           </p>
-        )}
-        <button className="btn" onClick={() => setShowSettings(true)}>
-          Settings
-        </button>
-        <div
-          className="side-resizer"
-          title="Drag to resize sidebar (double-click to reset)"
-          onMouseDown={startResize}
-          onDoubleClick={() => {
-            setSideWidth(256)
-            localStorage.setItem('sumi.sideWidth', '256')
-          }}
-        />
-      </aside>
+          {usageText && (
+            <p className="usage-line" title="Open Settings" onClick={() => setShowSettings(true)}>
+              {usageText}
+            </p>
+          )}
+        </aside>
+      )}
 
       <main
-        className={'main' + (dragOver ? ' dragover' : '')}
+        className={'main glass' + (dragOver ? ' dragover' : '')}
         onDragOver={(e) => {
           if (Array.from(e.dataTransfer.types).includes('Files')) {
             e.preventDefault()
@@ -900,24 +1039,32 @@ export default function App() {
       >
         {dragOver && <div className="drop-overlay">Drop files to attach</div>}
         <header className="top">
-          <span className="cwd" title="Working directory">
-            {settings.workingDir}
-          </span>
-          {conv && (
-            <div className="top-right">
-              <span className="ctx" title="Estimated context sent to the model: the compaction summary (if any) plus the messages after it">
-                context {ctxLabel} tokens
-              </span>
-              <button
-                className="btn ctx-btn"
-                disabled={busy || compacting || unsummarized < 16}
-                title="Summarize the older messages into a compact summary to shrink the context. The full history stays saved."
-                onClick={compactNow}
-              >
-                {compacting ? 'Compacting…' : 'Compact'}
+          <div className="top-left">
+            <span className="top-title">{conv?.title || 'Sumi'}</span>
+            <span className="cwd" title="Working directory">{settings.workingDir}</span>
+          </div>
+          <div className="top-right">
+            {conv && (
+              <>
+                <span className="ctx" title="Estimated context sent to the model: the compaction summary (if any) plus the messages after it">
+                  context {ctxLabel} tokens
+                </span>
+                <button
+                  className="chip-btn"
+                  disabled={busy || compacting || unsummarized < 16}
+                  title="Summarize the older messages into a compact summary to shrink the context. The full history stays saved."
+                  onClick={compactNow}
+                >
+                  {compacting ? 'Compacting…' : 'Compact'}
+                </button>
+              </>
+            )}
+            {diffOpen && (
+              <button className="chip-btn active" title="Hide Diff pane (⌘\)" onClick={toggleDiff}>
+                {RailIcons.panelClose} Hide diff
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </header>
 
         <div
@@ -1136,12 +1283,13 @@ export default function App() {
                   <button className="btn" onClick={() => conv && api.stop(conv.id)}>■ Stop</button>
                 ) : (
                   <button
-                    className="btn primary"
+                    className="btn primary send-orb"
                     onClick={send}
                     disabled={reading > 0}
-                    title={reading > 0 ? 'Reading attached files…' : undefined}
+                    aria-label="Send"
+                    title={reading > 0 ? 'Reading attached files…' : 'Send'}
                   >
-                    Send
+                    {RailIcons.arrowUp}
                   </button>
                 )}
               </div>
@@ -1150,6 +1298,77 @@ export default function App() {
           {imgError && <div className="voice-err">{imgError}</div>}
         </footer>
       </main>
+
+      {/* Right collapsible Diff / Tools / Chats pane (03B) */}
+      {diffOpen ? (
+        <aside className="wb glass" aria-label="Diff and tools inspector">
+          <div className="wb-head">
+            <div className="wb-tabs" role="tablist">
+              <button className={'wbt' + (diffTab === 'diff' ? ' active' : '')} onClick={() => setDiffTab('diff')}>
+                Diff{diffEntries.length ? ` (${diffEntries.length})` : ''}
+              </button>
+              <button className={'wbt' + (diffTab === 'tools' ? ' active' : '')} onClick={() => setDiffTab('tools')}>
+                Tools{toolEntries.length ? ` (${toolEntries.length})` : ''}
+              </button>
+              <button className={'wbt' + (diffTab === 'chats' ? ' active' : '')} onClick={() => setDiffTab('chats')}>
+                Chats
+              </button>
+            </div>
+            <button className="wb-close" title="Collapse pane (⌘\)" aria-label="Collapse diff pane" onClick={toggleDiff}>
+              {RailIcons.panelClose}
+            </button>
+          </div>
+          <div className="wb-body">
+            {diffTab === 'diff' && (
+              diffEntries.length ? (
+                diffEntries.map((t) => (
+                  <div className="wb-card" key={t.id}>
+                    <div className="wb-card-head"><span>{t.name}</span><span className="wb-badge">Edit</span></div>
+                    <pre>{t.args}</pre>
+                    {t.output && <pre>{t.output}</pre>}
+                  </div>
+                ))
+              ) : (
+                <div className="wb-empty">No file edits in this chat yet. Run a task that modifies files and the changes will collect here.</div>
+              )
+            )}
+            {diffTab === 'tools' && (
+              toolEntries.length ? (
+                toolEntries.map((t) => (
+                  <div className="wb-card" key={t.id}>
+                    <div className="wb-card-head"><span>{t.name}</span><span className="wb-badge">{t.output ? 'Done' : 'Running'}</span></div>
+                    <pre>{t.args}</pre>
+                    {t.output && <pre>{t.output}</pre>}
+                  </div>
+                ))
+              ) : (
+                <div className="wb-empty">No tool runs in this chat yet.</div>
+              )
+            )}
+            {diffTab === 'chats' && (
+              <div className="convs">
+                {convs.map((c) => convRow(c, false, true))}
+              </div>
+            )}
+          </div>
+          <div className="wb-foot">
+            <div><span>MCP Servers</span><span>{mcp.length ? `${mcpOkCount} / ${mcp.length} online` : 'None'}</span></div>
+            {usageText && <div><span>{usageName}</span><span>{usagePct}% used</span></div>}
+          </div>
+        </aside>
+      ) : (
+        <button
+          className="edge-handle glass"
+          title="Open Diff & Tools pane (⌘\)"
+          aria-label="Open Diff and Tools pane"
+          onClick={toggleDiff}
+        >
+          {RailIcons.chevLeft}
+          <span className="v-dot" />
+          <span className="v-label">Diff</span>
+          <span className="v-pill">{diffEntries.length || toolEntries.length}</span>
+        </button>
+      )}
 
       {ctxMenu && (
         <div
@@ -1183,8 +1402,13 @@ export default function App() {
         <SettingsModal
           settings={settings}
           mcp={mcp}
-          onClose={() => setShowSettings(false)}
+          onPreviewTheme={(theme, palette) => setThemePreview({ theme, palette })}
+          onClose={() => {
+            setThemePreview(null)
+            setShowSettings(false)
+          }}
           onSave={(s) => {
+            setThemePreview(null)
             setSettings(s)
             api.setSettings(s).then(setMcp)
             setShowSettings(false)

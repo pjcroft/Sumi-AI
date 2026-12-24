@@ -53,6 +53,8 @@ export interface SmbCredential {
 
 export type ToolCategory = 'read' | 'write' | 'exec' | 'mcp'
 export type Policy = 'ask' | 'allow'
+export type ThemeMode = 'light' | 'dark' | 'system'
+export type PaletteId = 'moss-cedar' | 'stone-terracotta' | 'sand-brass' | 'slate-indigo'
 
 export interface Project {
   id: string
@@ -72,6 +74,8 @@ export interface Settings {
   mcpServers: McpServerConfig[]
   smb: SmbCredential[]
   searxngUrl: string // SearXNG instance for the web_search tool; '' = not configured
+  theme?: ThemeMode
+  palette?: PaletteId
   subscriptions?: { anthropic?: SubCreds; codex?: SubCreds }
 }
 
