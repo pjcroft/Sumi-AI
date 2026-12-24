@@ -38,8 +38,8 @@ Sign in with a Claude or ChatGPT plan, paste an OpenRouter or OpenAI key, or poi
 ## Features
 
 - **Providers & subscriptions**: OpenRouter, OpenAI, OpenAI Codex (API key via Responses API), Anthropic (OpenAI-compat), Ollama, LM Studio / AnythingLLM, or any OpenAI-compatible URL, plus Claude Pro/Max and ChatGPT Plus/Pro subscription sign-ins and per-source usage tracking.
-- **Projects & threads**: Folder-tree sidebar — projects are folders with their chats nested under them, and clicking a folder folds its chats away to keep the sidebar tidy. Resizable sidebar, right-click thread rename/delete, and automatic or manual context compaction.
-- **Look & feel**: Neutral dark gray canvas with a darker sidebar, darker inset user and composer boxes, warm cream text, parchment settings and action buttons, and tool runs that collapse to a single expandable line instead of filling the thread.
+- **Projects & threads**: Slim left glass icon rail opening floating drawers for Chats, Projects, and Search (`⌘K`), with collapsible project folders, right-click rename/delete, and automatic or manual context compaction.
+- **Look & feel**: Glassy macOS-inspired layout (`03B`) with a collapsible right Diff / Tools / Chats pane (`⌘\`, docked 44 px edge handle when collapsed), Light / Dark / System mode, and 4 selectable earth palettes (**Moss & Cedar**, **Stone & Terracotta**, **Sand & Brass**, **Slate & Indigo**) in Settings.
 - **Image & document attachments** 🖼📄: Paste or drag-and-drop files anywhere in the chat window — images go to vision-capable models, and documents (PDF, Word, Excel, PowerPoint, and text/code files) are extracted locally (PDFs up to 10 MB can also ride as the original file on OpenRouter / OpenAI). Up to 4 images and 4 documents per message.
 - **Agent tools** (with per-category approval: `read` / `write` / `exec` / `mcp`): Local files, shell, SSH (`ssh_*`, uses your keys/agent/`~/.ssh/config`, works with Tailscale hostnames), SMB (`smbclient`), Tailscale status, HTTP fetch, and `web_search` (SearXNG).
 - **MCP**: `stdio` or streamable-HTTP servers configured in Settings as JSON.
